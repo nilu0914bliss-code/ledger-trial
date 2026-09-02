@@ -250,6 +250,9 @@
     async function updateMonthlyGoal(uid, shopId, goal) {
       await fb.updateDoc(fb.doc(fb.db, "users", uid, "shops", shopId), { monthlyGoal: goal });
     }
+    async function updateUberRate(uid, shopId, rate) {
+      await fb.updateDoc(fb.doc(fb.db, "users", uid, "shops", shopId), { uberRate: rate });
+    }
     async function deleteShop(uid, shopId) {
       const entriesSnap = await fb.getDocs(
         fb.collection(fb.db, "users", uid, "shops", shopId, "entries")
@@ -656,7 +659,7 @@
 
           <main style={S.main}>
             {tab === "input" && activeShopId && (
-              <InputTab user={user} shopId={activeShopId}
+              <InputTab user={user} shopId={activeShopId} shop={activeShop}
                 onConfirmAction={setConfirmAction} />
             )}
             {tab === "report" && activeShopId && (
@@ -736,7 +739,7 @@
     }
 
     // ============ 記帳輸入分頁 ============
-    function InputTab({ user, shopId, onConfirmAction }) {
+    function InputTab({ user, shopId, shop, onConfirmAction }) {
       const { entries } = useEntries(user.uid, shopId);
       const [date, setDate] = useState(todayStr());
       const [type, setType] = useState("expense");
@@ -746,6 +749,36 @@
       const [note, setNote] = useState("");
       const [editingId, setEditingId] = useState(null);
       const [showSuccess, setShowSuccess] = useState(false);
+      const [editingRate, setEditingRate] = useState(false);
+      const [rateInput, setRateInput] = useState("");
+
+      // 平台抽成率（%）：0 或未設定＝關閉，行為與舊版完全相同
+      const uberRate = shop?.uberRate || 0;
+      const isUberIncome = type === "income" && incomeCat === "uber";
+      const previewFee = Math.round((parseFloat(amount) || 0) * uberRate / 100);
+
+      const saveRate = async () => {
+        const v = parseFloat(rateInput);
+        if (isNaN(v) || v < 0 || v > 100) { setEditingRate(false); return; }
+        await updateUberRate(user.uid, shopId, v);
+        setEditingRate(false);
+      };
+
+      // 依 Uber 營收自動建立／更新／移除對應的抽成支出
+      const syncUberFee = async (incomeId, amt, dt) => {
+        const linked = entries.find((e) => e.autoFrom === incomeId);
+        const fee = Math.round((amt || 0) * uberRate / 100);
+        if (uberRate <= 0 || fee <= 0) {
+          if (linked) await removeEntry(user.uid, shopId, linked.id);
+          return;
+        }
+        const payload = {
+          date: dt, type: "expense", category: "platform", amount: fee,
+          note: `Uber抽成 ${uberRate}%（自動）`, auto: true, autoFrom: incomeId,
+        };
+        if (linked) await updateEntryFn(user.uid, shopId, linked.id, payload);
+        else await addEntry(user.uid, shopId, payload);
+      };
 
       const todayEntries = useMemo(
         () => entries.filter((e) => e.date === date),
@@ -781,9 +814,18 @@
         try {
           if (editingId) {
             await updateEntryFn(user.uid, shopId, editingId, data);
+            if (data.type === "income" && data.category === "uber") {
+              await syncUberFee(editingId, amt, date);
+            } else {
+              const linked = entries.find((e) => e.autoFrom === editingId);
+              if (linked) await removeEntry(user.uid, shopId, linked.id);
+            }
             setEditingId(null);
           } else {
-            await addEntry(user.uid, shopId, data);
+            const ref = await addEntry(user.uid, shopId, data);
+            if (data.type === "income" && data.category === "uber" && ref?.id) {
+              await syncUberFee(ref.id, amt, date);
+            }
           }
           setAmount("");
           setNote("");
@@ -820,6 +862,8 @@
           message: `${entry.date} · ${cat?.label || entry.category} · ${entry.type === "income" ? "+" : "-"}${fmt(entry.amount)}${entry.note ? `\n備註：${entry.note}` : ""}`,
           danger: true,
           onConfirm: async () => {
+            const linked = entries.find((e) => e.autoFrom === entry.id);
+            if (linked) await removeEntry(user.uid, shopId, linked.id);
             await removeEntry(user.uid, shopId, entry.id);
             onConfirmAction(null);
           },
@@ -913,6 +957,31 @@
             )}
           </div>
 
+          {isUberIncome && (
+            <div style={{
+              margin: "-6px 0 14px", padding: "10px 12px", background: "#fefcf8",
+              border: "1px solid #d4c4b0", borderRadius: 8,
+              display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10,
+            }}>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontSize: 12.5, fontWeight: 600, color: "#5a4a3a" }}>
+                  {uberRate > 0 ? `平台抽成 ${uberRate}%` : "尚未設定平台抽成"}
+                </div>
+                <div style={{ fontSize: 11, color: "#8b7a6a", marginTop: 2, lineHeight: 1.4 }}>
+                  {uberRate > 0
+                    ? (previewFee > 0
+                        ? `存檔時會自動幫你記一筆抽成支出 −${fmt(previewFee)}`
+                        : "存檔時會自動幫你記一筆抽成支出")
+                    : "設定之後，每筆 Uber 營收都會自動扣掉抽成"}
+                </div>
+              </div>
+              <button onClick={() => { setRateInput(uberRate ? String(uberRate) : ""); setEditingRate(true); }}
+                style={S.goalBtn}>
+                {uberRate > 0 ? "調整" : "+ 設定"}
+              </button>
+            </div>
+          )}
+
           <div style={S.section}>
             <label style={S.label}>金額</label>
             <div style={S.amountWrap}>
@@ -997,6 +1066,12 @@
                             {e.type === "income" ? "收" : "支"}
                           </span>
                           <span style={{ fontSize: 13, fontWeight: 500 }}>{cat?.label || e.category}</span>
+                          {e.auto && (
+                            <span style={{
+                              fontSize: 10, padding: "2px 6px", borderRadius: 3,
+                              background: "#efe7dc", color: "#8b7a6a", fontWeight: 600,
+                            }}>自動</span>
+                          )}
                         </div>
                         {e.note && <div style={{ fontSize: 12, color: "#8b7a6a", marginTop: 2 }}>{e.note}</div>}
                       </div>
@@ -1012,6 +1087,32 @@
                     </div>
                   );
                 })}
+              </div>
+            </div>
+          )}
+
+          {/* 平台抽成設定彈窗 */}
+          {editingRate && (
+            <div style={S.modalBack} onClick={() => setEditingRate(false)}>
+              <div style={S.modal} onClick={(e) => e.stopPropagation()}>
+                <div style={S.modalTitle}>設定平台抽成比例</div>
+                <div style={{ fontSize: 12, color: "#8b7a6a", marginBottom: 12, lineHeight: 1.6 }}>
+                  設定後，每記一筆 Uber 營收，系統會自動幫你在「平台服務成本」記一筆抽成支出，
+                  損益表跟淨利就是扣掉抽成之後的真實數字。
+                  <br />
+                  以前手動記的抽成不會被動到，記得不要重複記。輸入 0 可關閉。
+                </div>
+                <div style={S.amountWrap}>
+                  <input type="number" inputMode="decimal" autoFocus
+                    value={rateInput} onChange={(e) => setRateInput(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && saveRate()}
+                    placeholder="例如 33" style={S.amountInput} />
+                  <span style={{ ...S.currency, paddingRight: 14 }}>%</span>
+                </div>
+                <div style={S.modalActions}>
+                  <button onClick={() => setEditingRate(false)} style={S.btnSecondary}>取消</button>
+                  <button onClick={saveRate} style={S.btnPrimary}>儲存</button>
+                </div>
               </div>
             </div>
           )}

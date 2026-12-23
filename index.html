@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#682723" />
+  <meta name="theme-color" content="#2a2724" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -17,7 +17,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;700;900&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;900&display=swap" rel="stylesheet" />
 
   <!-- React -->
   <script crossorigin src="vendor/react.min.js"></script>
@@ -30,7 +30,7 @@
 
   <style>
     :root {
-      --font-display: 'Noto Serif TC', serif;
+      --font-display: 'Noto Sans TC', system-ui, sans-serif;
       --font-body: 'Noto Sans TC', system-ui, sans-serif;
     }
     * { box-sizing: border-box; }
@@ -38,8 +38,8 @@
     body {
       font-family: var(--font-body);
       -webkit-font-smoothing: antialiased;
-      background: #faf5eb;
-      color: #3a2e22;
+      background: #f6f4f0;
+      color: #2a2724;
       overscroll-behavior-y: none;
     }
     input, button, select, textarea { font-family: inherit; }
@@ -67,7 +67,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js";
     import {
-      getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword,
+      getAuth, signInWithEmailAndPassword,
       onAuthStateChanged, signOut
     } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-auth.js";
     import {
@@ -93,7 +93,6 @@
       auth: getAuth(app),
       db: getFirestore(app),
       signInWithEmailAndPassword,
-      createUserWithEmailAndPassword,
       onAuthStateChanged,
       signOut,
       collection, query, orderBy, onSnapshot,
@@ -153,10 +152,10 @@
     ];
 
     const CAT_COLOR = {
-      material: "#c4956c", labor: "#a8826a", bonus: "#d4a574",
-      reserve: "#9b8b7a", energy: "#7a9b8b", platform: "#8b7a9b",
-      maintain: "#9b7a8b", other: "#8b8b7a", marketing: "#a87a7a",
-      fixed: "#7a8b9b", tax: "#6b7a8b",
+      material: "#ea4b11", labor: "#2a2724", bonus: "#f39a6b",
+      reserve: "#8a837b", energy: "#3f8f7a", platform: "#6b5ca5",
+      maintain: "#a5577a", other: "#9c968d", marketing: "#c9483a",
+      fixed: "#4a6f95", tax: "#35485c",
     };
 
     // ============ 工具函式 ============
@@ -303,98 +302,98 @@
 
     // ============ 樣式 ============
     const S = {
-      app: { minHeight: "100vh", background: "linear-gradient(180deg, #faf5eb 0%, #f5ede0 100%)", color: "#3a2e22", paddingBottom: 80, maxWidth: 480, margin: "0 auto", position: "relative" },
-      loading: { minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background: "#faf5eb" },
-      spinner: { width: 32, height: 32, border: "3px solid #e8dfd0", borderTopColor: "#8b6f4e", borderRadius: "50%", animation: "spin 0.8s linear infinite" },
-      header: { padding: "16px 20px 14px", borderBottom: "1px solid #e8dfd0", background: "rgba(250, 245, 235, 0.9)", backdropFilter: "blur(8px)", position: "sticky", top: 0, zIndex: 10, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 },
+      app: { minHeight: "100vh", background: "linear-gradient(180deg, #f6f4f0 0%, #efece6 100%)", color: "#2a2724", paddingBottom: 80, maxWidth: 480, margin: "0 auto", position: "relative" },
+      loading: { minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background: "#f6f4f0" },
+      spinner: { width: 32, height: 32, border: "3px solid #e6e1d9", borderTopColor: "#ea4b11", borderRadius: "50%", animation: "spin 0.8s linear infinite" },
+      header: { padding: "16px 20px 14px", borderBottom: "1px solid #2a2724", color: "#ffffff", background: "rgba(42, 39, 36, 0.97)", backdropFilter: "blur(8px)", position: "sticky", top: 0, zIndex: 10, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 },
       brand: { display: "flex", alignItems: "center", gap: 8 },
       brandText: { fontSize: 17, fontWeight: 700, fontFamily: "var(--font-display)", letterSpacing: 1 },
-      headerSub: { fontSize: 11, color: "#8b7a6a", marginTop: 2, letterSpacing: 1 },
-      shopBtn: { display: "flex", alignItems: "center", gap: 4, padding: "6px 10px", background: "#fefcf8", border: "1px solid #d4c4b0", borderRadius: 6, fontSize: 13, color: "#3a2e22", maxWidth: 160 },
+      headerSub: { fontSize: 11, color: "#b8b1a8", marginTop: 2, letterSpacing: 1 },
+      shopBtn: { display: "flex", alignItems: "center", gap: 4, padding: "6px 10px", background: "transparent", border: "1px solid #5a544e", borderRadius: 6, fontSize: 13, color: "#ffffff", maxWidth: 160 },
       main: { padding: "16px" },
       tabContent: { display: "flex", flexDirection: "column", gap: 16, animation: "fadeIn 0.2s ease" },
       section: { display: "flex", flexDirection: "column", gap: 6 },
-      label: { fontSize: 11, color: "#8b7a6a", fontWeight: 600, letterSpacing: 1 },
-      input: { padding: "10px 12px", fontSize: 14, border: "1px solid #d4c4b0", borderRadius: 6, background: "#fefcf8", outline: "none", color: "#3a2e22" },
-      typeToggle: { display: "flex", gap: 4, padding: 4, background: "#ede2cc", borderRadius: 8 },
-      typeBtn: { flex: 1, padding: "10px", borderRadius: 6, background: "transparent", fontSize: 14, fontWeight: 600, color: "#8b7a6a", transition: "all 0.15s" },
-      typeBtnActiveExp: { background: "#8b5a5a", color: "#fefcf8", boxShadow: "0 1px 3px rgba(139,90,90,0.3)" },
-      typeBtnActiveInc: { background: "#5a8b6b", color: "#fefcf8", boxShadow: "0 1px 3px rgba(90,139,107,0.3)" },
+      label: { fontSize: 11, color: "#7a736b", fontWeight: 600, letterSpacing: 1 },
+      input: { padding: "10px 12px", fontSize: 14, border: "1px solid #dcd6cc", borderRadius: 6, background: "#ffffff", outline: "none", color: "#2a2724" },
+      typeToggle: { display: "flex", gap: 4, padding: 4, background: "#ebe7e0", borderRadius: 8 },
+      typeBtn: { flex: 1, padding: "10px", borderRadius: 6, background: "transparent", fontSize: 14, fontWeight: 600, color: "#7a736b", transition: "all 0.15s" },
+      typeBtnActiveExp: { background: "#c62a1e", color: "#ffffff", boxShadow: "0 1px 3px rgba(198,42,30,0.3)" },
+      typeBtnActiveInc: { background: "#1f8a5a", color: "#ffffff", boxShadow: "0 1px 3px rgba(31,138,90,0.3)" },
       catGrid: { display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 6 },
-      catBtn: { padding: "10px", background: "#fefcf8", border: "1px solid #d4c4b0", borderRadius: 6, textAlign: "left", color: "#3a2e22", transition: "all 0.15s" },
-      catBtnActiveExp: { background: "#f5e8d8", borderColor: "#8b6f4e", boxShadow: "0 1px 3px rgba(139,111,78,0.2)" },
-      catBtnActiveInc: { background: "#e8f0ea", borderColor: "#5a8b6b", boxShadow: "0 1px 3px rgba(90,139,107,0.2)", fontSize: 14, fontWeight: 600, padding: "12px 10px", textAlign: "center" },
-      catHint: { fontSize: 10, color: "#a89880", marginTop: 2, lineHeight: 1.3 },
-      amountWrap: { display: "flex", alignItems: "center", border: "1px solid #d4c4b0", borderRadius: 6, background: "#fefcf8", paddingLeft: 12 },
-      currency: { fontSize: 14, color: "#8b7a6a", marginRight: 4, fontFamily: "var(--font-display)" },
-      amountInput: { flex: 1, padding: "12px", fontSize: 22, fontWeight: 700, border: "none", background: "transparent", outline: "none", color: "#3a2e22", fontFamily: "var(--font-display)" },
-      submitBtn: { padding: "14px", borderRadius: 8, color: "#fefcf8", fontSize: 15, fontWeight: 600, letterSpacing: 1, boxShadow: "0 2px 6px rgba(0,0,0,0.1)", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 },
-      editingBanner: { display: "flex", alignItems: "center", gap: 6, padding: "8px 12px", background: "#fff7e0", border: "1px solid #d4b87a", borderRadius: 6, fontSize: 12, color: "#8b6f4e" },
-      editingCancel: { marginLeft: "auto", color: "#8b6f4e", fontSize: 12, textDecoration: "underline" },
-      dayTotal: { padding: "14px 16px", background: "#fefcf8", border: "1px solid #e8dfd0", borderRadius: 8 },
-      totalLabel: { fontSize: 10, color: "#8b7a6a", letterSpacing: 1 },
+      catBtn: { padding: "10px", background: "#ffffff", border: "1px solid #dcd6cc", borderRadius: 6, textAlign: "left", color: "#2a2724", transition: "all 0.15s" },
+      catBtnActiveExp: { background: "#fdeee7", borderColor: "#ea4b11", boxShadow: "0 1px 3px rgba(234,75,17,0.2)" },
+      catBtnActiveInc: { background: "#e6f3ec", borderColor: "#1f8a5a", boxShadow: "0 1px 3px rgba(31,138,90,0.2)", fontSize: 14, fontWeight: 600, padding: "12px 10px", textAlign: "center" },
+      catHint: { fontSize: 10, color: "#8a837b", marginTop: 2, lineHeight: 1.3 },
+      amountWrap: { display: "flex", alignItems: "center", border: "1px solid #dcd6cc", borderRadius: 6, background: "#ffffff", paddingLeft: 12 },
+      currency: { fontSize: 14, color: "#7a736b", marginRight: 4, fontFamily: "var(--font-display)" },
+      amountInput: { flex: 1, padding: "12px", fontSize: 22, fontWeight: 700, border: "none", background: "transparent", outline: "none", color: "#2a2724", fontFamily: "var(--font-display)" },
+      submitBtn: { padding: "14px", borderRadius: 8, color: "#ffffff", fontSize: 15, fontWeight: 600, letterSpacing: 1, boxShadow: "0 2px 6px rgba(0,0,0,0.1)", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 },
+      editingBanner: { display: "flex", alignItems: "center", gap: 6, padding: "8px 12px", background: "#fdf1ea", border: "1px solid #f0a27f", borderRadius: 6, fontSize: 12, color: "#ea4b11" },
+      editingCancel: { marginLeft: "auto", color: "#ea4b11", fontSize: 12, textDecoration: "underline" },
+      dayTotal: { padding: "14px 16px", background: "#ffffff", border: "1px solid #e6e1d9", borderRadius: 8 },
+      totalLabel: { fontSize: 10, color: "#7a736b", letterSpacing: 1 },
       totalValue: { fontSize: 17, fontWeight: 700, fontFamily: "var(--font-display)", marginTop: 2 },
-      entryRow: { display: "flex", alignItems: "center", padding: "8px 10px", background: "#fefcf8", border: "1px solid #e8dfd0", borderRadius: 6, gap: 4 },
-      iconBtn: { padding: 4, color: "#8b7a6a", display: "flex", alignItems: "center", justifyContent: "center" },
+      entryRow: { display: "flex", alignItems: "center", padding: "8px 10px", background: "#ffffff", border: "1px solid #e6e1d9", borderRadius: 6, gap: 4 },
+      iconBtn: { padding: 4, color: "#7a736b", display: "flex", alignItems: "center", justifyContent: "center" },
       monthNav: { display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 0" },
       monthTitle: { textAlign: "center" },
-      navBtn: { background: "#fefcf8", border: "1px solid #d4c4b0", borderRadius: 6, padding: 8, display: "flex", alignItems: "center", justifyContent: "center", color: "#5a4a3a" },
+      navBtn: { background: "#ffffff", border: "1px solid #dcd6cc", borderRadius: 6, padding: 8, display: "flex", alignItems: "center", justifyContent: "center", color: "#3d3833" },
       profitCard: { padding: "20px", borderRadius: 12, boxShadow: "0 2px 8px rgba(0,0,0,0.06)" },
-      reportTable: { background: "#fefcf8", border: "2px solid #3a2e22", borderRadius: 4, overflow: "hidden" },
-      reportHead: { display: "flex", padding: "8px 10px", background: "#fff7e0", borderBottom: "2px solid #3a2e22", fontSize: 12, fontWeight: 700, letterSpacing: 1, gap: 4 },
-      reportRow: { display: "flex", padding: "8px 10px", borderBottom: "1px solid #e8dfd0", fontSize: 13, alignItems: "center", gap: 4 },
-      subBox: { background: "#fefcf8", border: "1px solid #e8dfd0", borderRadius: 8, padding: "12px 14px" },
-      subBoxTitle: { fontSize: 11, color: "#8b7a6a", letterSpacing: 2, marginBottom: 8, fontWeight: 600 },
+      reportTable: { background: "#ffffff", border: "2px solid #2a2724", borderRadius: 4, overflow: "hidden" },
+      reportHead: { display: "flex", padding: "8px 10px", background: "#fdf1ea", borderBottom: "2px solid #2a2724", fontSize: 12, fontWeight: 700, letterSpacing: 1, gap: 4 },
+      reportRow: { display: "flex", padding: "8px 10px", borderBottom: "1px solid #e6e1d9", fontSize: 13, alignItems: "center", gap: 4 },
+      subBox: { background: "#ffffff", border: "1px solid #e6e1d9", borderRadius: 8, padding: "12px 14px" },
+      subBoxTitle: { fontSize: 11, color: "#7a736b", letterSpacing: 2, marginBottom: 8, fontWeight: 600 },
       subRow: { display: "flex", justifyContent: "space-between", alignItems: "center", padding: "4px 0", fontSize: 13 },
-      exportBtn: { padding: "12px", border: "1px solid #d4c4b0", borderRadius: 8, background: "#fefcf8", color: "#5a4a3a", fontSize: 13, fontWeight: 600, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 },
-      rangeRow: { display: "flex", gap: 4, padding: 4, background: "#ede2cc", borderRadius: 8 },
+      exportBtn: { padding: "12px", border: "1px solid #dcd6cc", borderRadius: 8, background: "#ffffff", color: "#3d3833", fontSize: 13, fontWeight: 600, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 },
+      rangeRow: { display: "flex", gap: 4, padding: 4, background: "#ebe7e0", borderRadius: 8 },
       itemChips: { display: "flex", flexWrap: "wrap", gap: 4, marginBottom: 6 },
-      chip: { padding: "5px 10px", background: "#fefcf8", border: "1px solid #d4c4b0", borderRadius: 14, fontSize: 12, color: "#5a4a3a", whiteSpace: "nowrap" },
-      chipActive: { background: "#f5e8d8", borderColor: "#8b6f4e", color: "#3a2e22", fontWeight: 600 },
-      monthGlance: { background: "linear-gradient(135deg, #fdf8f0 0%, #f5ebd8 100%)", border: "1px solid #d4c4b0", borderRadius: 10, padding: "12px 14px", boxShadow: "0 1px 3px rgba(0,0,0,0.04)" },
+      chip: { padding: "5px 10px", background: "#ffffff", border: "1px solid #dcd6cc", borderRadius: 14, fontSize: 12, color: "#3d3833", whiteSpace: "nowrap" },
+      chipActive: { background: "#fdeee7", borderColor: "#ea4b11", color: "#2a2724", fontWeight: 600 },
+      monthGlance: { background: "linear-gradient(135deg, #faf8f5 0%, #f3efe9 100%)", border: "1px solid #dcd6cc", borderRadius: 10, padding: "12px 14px", boxShadow: "0 1px 3px rgba(0,0,0,0.04)" },
       glanceHead: { display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 },
       glanceGrid: { display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 4 },
       glanceCell: { textAlign: "center" },
-      glanceLabel: { fontSize: 10, color: "#8b7a6a", letterSpacing: 1, marginBottom: 2 },
+      glanceLabel: { fontSize: 10, color: "#7a736b", letterSpacing: 1, marginBottom: 2 },
       glanceValue: { fontSize: 17, fontWeight: 700, fontFamily: "var(--font-display)", letterSpacing: -0.5 },
-      goalBtn: { padding: "6px 12px", background: "#fefcf8", border: "1px solid #d4c4b0", borderRadius: 14, fontSize: 11, color: "#5a4a3a", whiteSpace: "nowrap", fontWeight: 600 },
-      goalProgress: { padding: "12px 14px", borderRadius: 10, border: "1px solid #d4c4b0", boxShadow: "0 1px 3px rgba(0,0,0,0.04)" },
-      rangeBtn: { flex: 1, padding: "8px", borderRadius: 6, background: "transparent", fontSize: 13, color: "#8b7a6a", fontWeight: 500 },
-      rangeBtnActive: { background: "#3a2e22", color: "#fefcf8", fontWeight: 600 },
+      goalBtn: { padding: "6px 12px", background: "#ffffff", border: "1px solid #dcd6cc", borderRadius: 14, fontSize: 11, color: "#3d3833", whiteSpace: "nowrap", fontWeight: 600 },
+      goalProgress: { padding: "12px 14px", borderRadius: 10, border: "1px solid #dcd6cc", boxShadow: "0 1px 3px rgba(0,0,0,0.04)" },
+      rangeBtn: { flex: 1, padding: "8px", borderRadius: 6, background: "transparent", fontSize: 13, color: "#7a736b", fontWeight: 500 },
+      rangeBtnActive: { background: "#2a2724", color: "#ffffff", fontWeight: 600 },
       statsGrid: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 },
-      statCard: { padding: "14px 16px", background: "#fefcf8", border: "1px solid #e8dfd0", borderRadius: 8 },
-      statLabel: { fontSize: 10, color: "#8b7a6a", letterSpacing: 1, fontWeight: 600 },
+      statCard: { padding: "14px 16px", background: "#ffffff", border: "1px solid #e6e1d9", borderRadius: 8 },
+      statLabel: { fontSize: 10, color: "#7a736b", letterSpacing: 1, fontWeight: 600 },
       statValue: { fontSize: 22, fontWeight: 800, fontFamily: "var(--font-display)", marginTop: 4, letterSpacing: -0.5 },
       statChange: { fontSize: 12, fontWeight: 600, marginTop: 4 },
-      chartCard: { background: "#fefcf8", border: "1px solid #e8dfd0", borderRadius: 8, padding: "12px 8px 8px 8px" },
-      emptyHint: { padding: "24px", textAlign: "center", color: "#8b7a6a", fontSize: 13, background: "#fefcf8", border: "1px dashed #d4c4b0", borderRadius: 8 },
-      historyCard: { background: "#fefcf8", border: "1px solid #e8dfd0", borderRadius: 8, padding: "14px 16px" },
-      historyStats: { display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8, marginTop: 12, paddingTop: 12, borderTop: "1px dashed #e8dfd0" },
-      histLabel: { fontSize: 10, color: "#8b7a6a", letterSpacing: 1 },
+      chartCard: { background: "#ffffff", border: "1px solid #e6e1d9", borderRadius: 8, padding: "12px 8px 8px 8px" },
+      emptyHint: { padding: "24px", textAlign: "center", color: "#7a736b", fontSize: 13, background: "#ffffff", border: "1px dashed #dcd6cc", borderRadius: 8 },
+      historyCard: { background: "#ffffff", border: "1px solid #e6e1d9", borderRadius: 8, padding: "14px 16px" },
+      historyStats: { display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8, marginTop: 12, paddingTop: 12, borderTop: "1px dashed #e6e1d9" },
+      histLabel: { fontSize: 10, color: "#7a736b", letterSpacing: 1 },
       histValue: { fontSize: 14, fontWeight: 600, marginTop: 2 },
-      tabbar: { position: "fixed", bottom: 0, left: "50%", transform: "translateX(-50%)", width: "100%", maxWidth: 480, display: "flex", background: "rgba(250, 245, 235, 0.95)", backdropFilter: "blur(12px)", borderTop: "1px solid #e8dfd0", paddingBottom: "env(safe-area-inset-bottom)", zIndex: 20 },
-      tabBtn: { flex: 1, padding: "10px 0 12px", display: "flex", flexDirection: "column", alignItems: "center", color: "#5a4a3a" },
-      tabBtnActive: { color: "#3a2e22" },
+      tabbar: { position: "fixed", bottom: 0, left: "50%", transform: "translateX(-50%)", width: "100%", maxWidth: 480, display: "flex", background: "rgba(255, 255, 255, 0.96)", backdropFilter: "blur(12px)", borderTop: "1px solid #e6e1d9", paddingBottom: "env(safe-area-inset-bottom)", zIndex: 20 },
+      tabBtn: { flex: 1, padding: "10px 0 12px", display: "flex", flexDirection: "column", alignItems: "center", color: "#3d3833" },
+      tabBtnActive: { color: "#2a2724" },
       // 彈窗
-      modalBack: { position: "fixed", inset: 0, background: "rgba(58, 46, 34, 0.4)", backdropFilter: "blur(4px)", zIndex: 100, display: "flex", alignItems: "center", justifyContent: "center", padding: 20, animation: "fadeIn 0.15s ease" },
-      modal: { background: "#faf5eb", border: "1px solid #d4c4b0", borderRadius: 12, padding: 20, width: "100%", maxWidth: 360, boxShadow: "0 8px 24px rgba(0,0,0,0.15)", animation: "slideUp 0.2s ease" },
+      modalBack: { position: "fixed", inset: 0, background: "rgba(42, 39, 36, 0.45)", backdropFilter: "blur(4px)", zIndex: 100, display: "flex", alignItems: "center", justifyContent: "center", padding: 20, animation: "fadeIn 0.15s ease" },
+      modal: { background: "#f6f4f0", border: "1px solid #dcd6cc", borderRadius: 12, padding: 20, width: "100%", maxWidth: 360, boxShadow: "0 8px 24px rgba(0,0,0,0.15)", animation: "slideUp 0.2s ease" },
       modalTitle: { fontSize: 16, fontWeight: 700, fontFamily: "var(--font-display)", marginBottom: 12 },
       modalActions: { display: "flex", gap: 8, marginTop: 16 },
-      btnPrimary: { flex: 1, padding: "10px", background: "#3a2e22", color: "#fefcf8", borderRadius: 6, fontSize: 14, fontWeight: 600 },
-      btnDanger: { flex: 1, padding: "10px", background: "#8b5a5a", color: "#fefcf8", borderRadius: 6, fontSize: 14, fontWeight: 600 },
-      btnSecondary: { flex: 1, padding: "10px", background: "transparent", color: "#5a4a3a", border: "1px solid #d4c4b0", borderRadius: 6, fontSize: 14 },
+      btnPrimary: { flex: 1, padding: "10px", background: "#2a2724", color: "#ffffff", borderRadius: 6, fontSize: 14, fontWeight: 600 },
+      btnDanger: { flex: 1, padding: "10px", background: "#c62a1e", color: "#ffffff", borderRadius: 6, fontSize: 14, fontWeight: 600 },
+      btnSecondary: { flex: 1, padding: "10px", background: "transparent", color: "#3d3833", border: "1px solid #dcd6cc", borderRadius: 6, fontSize: 14 },
       // 登入頁
-      authPage: { minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: 24, background: "linear-gradient(180deg, #faf5eb 0%, #f5ede0 100%)" },
-      authBox: { width: "100%", maxWidth: 360, background: "#fefcf8", border: "1px solid #e8dfd0", borderRadius: 12, padding: 28, boxShadow: "0 4px 16px rgba(0,0,0,0.06)" },
+      authPage: { minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: 24, background: "linear-gradient(180deg, #f6f4f0 0%, #efece6 100%)" },
+      authBox: { width: "100%", maxWidth: 360, background: "#ffffff", border: "1px solid #e6e1d9", borderRadius: 12, padding: 28, boxShadow: "0 4px 16px rgba(0,0,0,0.06)" },
       authTitle: { fontSize: 22, fontWeight: 700, fontFamily: "var(--font-display)", textAlign: "center", marginBottom: 4, letterSpacing: 2 },
-      authSubtitle: { fontSize: 12, color: "#8b7a6a", textAlign: "center", marginBottom: 24, letterSpacing: 1 },
-      authToggle: { textAlign: "center", marginTop: 16, fontSize: 13, color: "#8b7a6a" },
-      authToggleLink: { color: "#8b6f4e", textDecoration: "underline", marginLeft: 4 },
-      authError: { padding: "8px 12px", background: "#fbe8e8", border: "1px solid #d4a8a8", borderRadius: 6, fontSize: 12, color: "#8b3a3a", marginBottom: 12 },
+      authSubtitle: { fontSize: 12, color: "#7a736b", textAlign: "center", marginBottom: 24, letterSpacing: 1 },
+      authToggle: { textAlign: "center", marginTop: 16, fontSize: 13, color: "#7a736b" },
+      authToggleLink: { color: "#ea4b11", textDecoration: "underline", marginLeft: 4 },
+      authError: { padding: "8px 12px", background: "#fdecea", border: "1px solid #e6a39a", borderRadius: 6, fontSize: 12, color: "#8f1d14", marginBottom: 12 },
       // 店舖管理
-      shopMenu: { background: "#fefcf8", border: "1px solid #e8dfd0", borderRadius: 8, padding: 8, marginBottom: 8 },
+      shopMenu: { background: "#ffffff", border: "1px solid #e6e1d9", borderRadius: 8, padding: 8, marginBottom: 8 },
       shopRow: { display: "flex", alignItems: "center", padding: "10px 12px", borderRadius: 6, gap: 8 },
-      shopRowActive: { background: "#f5e8d8" },
+      shopRowActive: { background: "#fdeee7" },
     };
 
     // ============ 確認彈窗 ============
@@ -403,10 +402,10 @@
         <div style={S.modalBack} onClick={onCancel}>
           <div style={S.modal} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
-              {danger && <div style={{ color: "#8b5a5a" }}>{I.alert}</div>}
+              {danger && <div style={{ color: "#c62a1e" }}>{I.alert}</div>}
               <div style={S.modalTitle}>{title}</div>
             </div>
-            <div style={{ fontSize: 14, color: "#5a4a3a", lineHeight: 1.6 }}>{message}</div>
+            <div style={{ fontSize: 14, color: "#3d3833", lineHeight: 1.6 }}>{message}</div>
             <div style={S.modalActions}>
               <button onClick={onCancel} style={S.btnSecondary}>取消</button>
               <button onClick={onConfirm} style={danger ? S.btnDanger : S.btnPrimary}>確定</button>
@@ -435,7 +434,7 @@
 
     // ============ 登入頁 ============
     function AuthPage() {
-      const [mode, setMode] = useState("login"); // login | signup
+      // 只開放登入；帳號一律由管理者在 Firebase 後台建立
       const [email, setEmail] = useState("");
       const [password, setPassword] = useState("");
       const [error, setError] = useState("");
@@ -446,21 +445,12 @@
         setSubmitting(true);
         setError("");
         try {
-          if (mode === "login") {
-            await fb.signInWithEmailAndPassword(fb.auth, email, password);
-          } else {
-            if (password.length < 6) {
-              setError("密碼至少需 6 個字元");
-              setSubmitting(false);
-              return;
-            }
-            await fb.createUserWithEmailAndPassword(fb.auth, email, password);
-          }
+          await fb.signInWithEmailAndPassword(fb.auth, email, password);
         } catch (err) {
           const msg = err.code === "auth/invalid-credential" ? "帳號或密碼錯誤"
-            : err.code === "auth/email-already-in-use" ? "此 Email 已註冊"
             : err.code === "auth/invalid-email" ? "Email 格式錯誤"
-            : err.code === "auth/weak-password" ? "密碼過短"
+            : err.code === "auth/user-disabled" ? "此帳號已停用，請聯繫管理者"
+            : err.code === "auth/too-many-requests" ? "嘗試次數過多，請稍後再試"
             : err.code === "auth/configuration-not-found" ? "Firebase 尚未設定 Authentication"
             : "登入失敗：" + (err.message || err.code);
           setError(msg);
@@ -473,7 +463,7 @@
         <div style={S.authPage}>
           <div style={S.authBox}>
             <div style={S.authTitle}>店舖記帳</div>
-            <div style={S.authSubtitle}>{mode === "login" ? "登入帳號" : "建立新帳號"}</div>
+            <div style={S.authSubtitle}>登入帳號</div>
 
             {error && <div style={S.authError}>{error}</div>}
 
@@ -482,21 +472,14 @@
                 placeholder="Email" style={S.input} autoComplete="email" />
               <input type="password" value={password} onChange={(e) => setPassword(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
-                placeholder="密碼（至少 6 字）" style={S.input}
-                autoComplete={mode === "login" ? "current-password" : "new-password"} />
+                placeholder="密碼" style={S.input} autoComplete="current-password" />
               <button onClick={handleSubmit} disabled={submitting || !email || !password}
-                style={{...S.submitBtn, background: "#3a2e22", marginTop: 6, opacity: (submitting || !email || !password) ? 0.5 : 1}}>
-                {submitting ? "處理中…" : mode === "login" ? "登入" : "註冊"}
+                style={{...S.submitBtn, background: "#2a2724", marginTop: 6, opacity: (submitting || !email || !password) ? 0.5 : 1}}>
+                {submitting ? "登入中…" : "登入"}
               </button>
             </div>
 
-            <div style={S.authToggle}>
-              {mode === "login" ? "還沒有帳號?" : "已有帳號?"}
-              <button onClick={() => { setMode(mode === "login" ? "signup" : "login"); setError(""); }}
-                style={S.authToggleLink}>
-                {mode === "login" ? "註冊" : "登入"}
-              </button>
-            </div>
+            <div style={S.authToggle}>帳號由管理者開通，如需使用請聯繫管理者</div>
           </div>
         </div>
       );
@@ -519,7 +502,7 @@
         return (
           <div style={S.loading}>
             <div style={S.spinner} />
-            <p style={{ marginTop: 16, color: "#8b7a6a" }}>載入中…</p>
+            <p style={{ marginTop: 16, color: "#7a736b" }}>載入中…</p>
           </div>
         );
       }
@@ -607,7 +590,7 @@
         return (
           <div style={S.loading}>
             <div style={S.spinner} />
-            <p style={{ marginTop: 16, color: "#8b7a6a" }}>載入中…</p>
+            <p style={{ marginTop: 16, color: "#7a736b" }}>載入中…</p>
           </div>
         );
       }
@@ -618,17 +601,17 @@
           <div style={S.app}>
             <header style={S.header}>
               <div style={S.brand}>
-                <span style={{color: "#3a2e22"}}>{I.store}</span>
+                <span style={{color: "#ea4b11"}}>{I.store}</span>
                 <span style={S.brandText}>店舖記帳</span>
               </div>
-              <button onClick={handleLogout} style={{...S.iconBtn, padding: 6}}>{I.logout}</button>
+              <button onClick={handleLogout} style={{...S.iconBtn, padding: 6, color: "#b8b1a8"}}>{I.logout}</button>
             </header>
             <main style={{...S.main, paddingTop: 40}}>
               <div style={{textAlign: "center", marginBottom: 24}}>
                 <div style={{fontSize: 16, fontWeight: 600, fontFamily: "var(--font-display)", marginBottom: 6}}>歡迎使用</div>
-                <div style={{fontSize: 13, color: "#8b7a6a"}}>請先建立你的第一間店舖</div>
+                <div style={{fontSize: 13, color: "#7a736b"}}>請先建立你的第一間店舖</div>
               </div>
-              <button onClick={handleCreateShop} style={{...S.submitBtn, background: "#3a2e22"}}>
+              <button onClick={handleCreateShop} style={{...S.submitBtn, background: "#2a2724"}}>
                 + 建立店舖
               </button>
             </main>
@@ -641,7 +624,7 @@
         <div style={S.app}>
           <header style={S.header}>
             <div style={S.brand}>
-              <span style={{color: "#3a2e22"}}>{I.store}</span>
+              <span style={{color: "#ea4b11"}}>{I.store}</span>
               <span style={S.brandText}>店舖記帳</span>
             </div>
             <div style={{display: "flex", alignItems: "center", gap: 6}}>
@@ -652,7 +635,7 @@
                 }}>
                   {activeShop?.name || "選店舖"}
                 </span>
-                <span style={{color: "#8b7a6a"}}>{I.chevDown}</span>
+                <span style={{color: "#b8b1a8"}}>{I.chevDown}</span>
               </button>
             </div>
           </header>
@@ -686,7 +669,7 @@
               <div style={{...S.modal, maxWidth: 380}} onClick={(e) => e.stopPropagation()}>
                 <div style={{display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12}}>
                   <div style={S.modalTitle}>店舖管理</div>
-                  <button onClick={() => setShowShopMenu(false)} style={{color: "#8b7a6a"}}>{I.x}</button>
+                  <button onClick={() => setShowShopMenu(false)} style={{color: "#7a736b"}}>{I.x}</button>
                 </div>
                 <div style={{display: "flex", flexDirection: "column", gap: 4}}>
                   {shops.map((shop) => (
@@ -698,20 +681,20 @@
                       <button onClick={() => { setActiveShopId(shop.id); setShowShopMenu(false); }}
                         style={{flex: 1, textAlign: "left", fontSize: 14, fontWeight: shop.id === activeShopId ? 600 : 400}}>
                         {shop.name}
-                        {shop.id === activeShopId && <span style={{marginLeft: 8, color: "#5a8b6b"}}>✓</span>}
+                        {shop.id === activeShopId && <span style={{marginLeft: 8, color: "#1f8a5a"}}>✓</span>}
                       </button>
                       <button onClick={() => handleRenameShop(shop)} style={S.iconBtn}>{I.edit}</button>
                       {shops.length > 1 && (
-                        <button onClick={() => handleDeleteShop(shop)} style={{...S.iconBtn, color: "#8b5a5a"}}>{I.trash}</button>
+                        <button onClick={() => handleDeleteShop(shop)} style={{...S.iconBtn, color: "#c62a1e"}}>{I.trash}</button>
                       )}
                     </div>
                   ))}
                 </div>
-                <div style={{display: "flex", flexDirection: "column", gap: 8, marginTop: 12, paddingTop: 12, borderTop: "1px solid #e8dfd0"}}>
+                <div style={{display: "flex", flexDirection: "column", gap: 8, marginTop: 12, paddingTop: 12, borderTop: "1px solid #e6e1d9"}}>
                   <button onClick={handleCreateShop}
                     style={{...S.btnSecondary, padding: "10px"}}>+ 新增店舖</button>
                   <button onClick={handleLogout}
-                    style={{...S.btnSecondary, padding: "10px", color: "#8b5a5a", borderColor: "#d4a8a8"}}>
+                    style={{...S.btnSecondary, padding: "10px", color: "#c62a1e", borderColor: "#e6a39a"}}>
                     登出 ({user.email})
                   </button>
                 </div>
@@ -875,25 +858,25 @@
           {/* 本月即時概況 */}
           <div style={S.monthGlance}>
             <div style={S.glanceHead}>
-              <span style={{fontSize: 11, color: "#8b7a6a", letterSpacing: 2}}>本月即時概況</span>
-              <span style={{fontSize: 11, color: "#8b7a6a"}}>
+              <span style={{fontSize: 11, color: "#7a736b", letterSpacing: 2}}>本月即時概況</span>
+              <span style={{fontSize: 11, color: "#7a736b"}}>
                 {yearROC(ymOf(todayStr()))}年 {monthOf(ymOf(todayStr()))}月
               </span>
             </div>
             <div style={S.glanceGrid}>
               <div style={S.glanceCell}>
                 <div style={S.glanceLabel}>已賺</div>
-                <div style={{...S.glanceValue, color: "#5a8b6b"}}>{fmt(monthSummary.income.total)}</div>
+                <div style={{...S.glanceValue, color: "#1f8a5a"}}>{fmt(monthSummary.income.total)}</div>
               </div>
               <div style={S.glanceCell}>
                 <div style={S.glanceLabel}>已花</div>
-                <div style={{...S.glanceValue, color: "#8b5a5a"}}>{fmt(monthSummary.totalExpense)}</div>
+                <div style={{...S.glanceValue, color: "#c62a1e"}}>{fmt(monthSummary.totalExpense)}</div>
               </div>
               <div style={S.glanceCell}>
                 <div style={S.glanceLabel}>淨利</div>
                 <div style={{
                   ...S.glanceValue,
-                  color: monthSummary.netProfit >= 0 ? "#3a5a44" : "#5a3a3a",
+                  color: monthSummary.netProfit >= 0 ? "#16603f" : "#8f1d14",
                 }}>
                   {monthSummary.netProfit >= 0 ? "+" : ""}{fmt(monthSummary.netProfit)}
                 </div>
@@ -915,14 +898,14 @@
             </label>
             <div style={{ display: "flex", alignItems: "stretch", gap: 8 }}>
               <button onClick={() => setDate(shiftDate(date, -1))} aria-label="前一天"
-                style={{ width: 46, flexShrink: 0, border: "1px solid #e9e0d2", background: "#fff", borderRadius: 8, fontSize: 20, fontWeight: 700, color: "#682723", cursor: "pointer" }}>‹</button>
+                style={{ width: 46, flexShrink: 0, border: "1px solid #e6e1d9", background: "#fff", borderRadius: 8, fontSize: 20, fontWeight: 700, color: "#ea4b11", cursor: "pointer" }}>‹</button>
               <input type="date" value={date} onChange={(e) => setDate(e.target.value)} style={{ ...S.input, flex: 1, textAlign: "center" }} />
               <button onClick={() => { if (date < todayStr()) setDate(shiftDate(date, 1)); }} disabled={date >= todayStr()} aria-label="後一天"
-                style={{ width: 46, flexShrink: 0, border: "1px solid #e9e0d2", background: "#fff", borderRadius: 8, fontSize: 20, fontWeight: 700, color: "#682723", cursor: date >= todayStr() ? "default" : "pointer", opacity: date >= todayStr() ? 0.3 : 1 }}>›</button>
+                style={{ width: 46, flexShrink: 0, border: "1px solid #e6e1d9", background: "#fff", borderRadius: 8, fontSize: 20, fontWeight: 700, color: "#ea4b11", cursor: date >= todayStr() ? "default" : "pointer", opacity: date >= todayStr() ? 0.3 : 1 }}>›</button>
             </div>
             {date !== todayStr() && (
               <button onClick={() => setDate(todayStr())}
-                style={{ display: "block", margin: "8px auto 0", background: "none", border: "none", color: "#682723", fontSize: 12.5, fontWeight: 600, cursor: "pointer", textDecoration: "underline", textUnderlineOffset: 2 }}>回到今天</button>
+                style={{ display: "block", margin: "8px auto 0", background: "none", border: "none", color: "#ea4b11", fontSize: 12.5, fontWeight: 600, cursor: "pointer", textDecoration: "underline", textUnderlineOffset: 2 }}>回到今天</button>
             )}
           </div>
 
@@ -959,15 +942,15 @@
 
           {isUberIncome && (
             <div style={{
-              margin: "-6px 0 14px", padding: "10px 12px", background: "#fefcf8",
-              border: "1px solid #d4c4b0", borderRadius: 8,
+              margin: "-6px 0 14px", padding: "10px 12px", background: "#ffffff",
+              border: "1px solid #dcd6cc", borderRadius: 8,
               display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10,
             }}>
               <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: 12.5, fontWeight: 600, color: "#5a4a3a" }}>
+                <div style={{ fontSize: 12.5, fontWeight: 600, color: "#3d3833" }}>
                   {uberRate > 0 ? `平台抽成 ${uberRate}%` : "尚未設定平台抽成"}
                 </div>
-                <div style={{ fontSize: 11, color: "#8b7a6a", marginTop: 2, lineHeight: 1.4 }}>
+                <div style={{ fontSize: 11, color: "#7a736b", marginTop: 2, lineHeight: 1.4 }}>
                   {uberRate > 0
                     ? (previewFee > 0
                         ? `存檔時會自動幫你記一筆抽成支出 −${fmt(previewFee)}`
@@ -1017,27 +1000,27 @@
             style={{
               ...S.submitBtn,
               opacity: amount ? 1 : 0.4,
-              background: type === "income" ? "#5a8b6b" : "#8b5a5a",
+              background: type === "income" ? "#1f8a5a" : "#c62a1e",
             }}>
             {showSuccess ? <><span>{I.check}</span> 已儲存</> : editingId ? "儲存修改" : `新增${type === "income" ? "收入" : "支出"}`}
           </button>
 
           <div style={S.dayTotal}>
-            <div style={{ fontSize: 11, color: "#8b7a6a", marginBottom: 8, letterSpacing: 1 }}>當日小計</div>
+            <div style={{ fontSize: 11, color: "#7a736b", marginBottom: 8, letterSpacing: 1 }}>當日小計</div>
             <div style={{ display: "flex", justifyContent: "space-between" }}>
               <div>
                 <div style={S.totalLabel}>收入</div>
-                <div style={{...S.totalValue, color: "#5a8b6b"}}>+{fmt(dayTotal.income)}</div>
+                <div style={{...S.totalValue, color: "#1f8a5a"}}>+{fmt(dayTotal.income)}</div>
               </div>
               <div>
                 <div style={S.totalLabel}>支出</div>
-                <div style={{...S.totalValue, color: "#8b5a5a"}}>-{fmt(dayTotal.expense)}</div>
+                <div style={{...S.totalValue, color: "#c62a1e"}}>-{fmt(dayTotal.expense)}</div>
               </div>
               <div>
                 <div style={S.totalLabel}>淨額</div>
                 <div style={{
                   ...S.totalValue,
-                  color: dayTotal.income - dayTotal.expense >= 0 ? "#5a8b6b" : "#8b5a5a",
+                  color: dayTotal.income - dayTotal.expense >= 0 ? "#1f8a5a" : "#c62a1e",
                 }}>
                   {dayTotal.income - dayTotal.expense >= 0 ? "+" : ""}{fmt(dayTotal.income - dayTotal.expense)}
                 </div>
@@ -1059,8 +1042,8 @@
                         <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                           <span style={{
                             fontSize: 10, padding: "2px 6px", borderRadius: 3,
-                            background: e.type === "income" ? "#e8f0ea" : "#f0e8e8",
-                            color: e.type === "income" ? "#5a8b6b" : "#8b5a5a",
+                            background: e.type === "income" ? "#e6f3ec" : "#fbe9e7",
+                            color: e.type === "income" ? "#1f8a5a" : "#c62a1e",
                             fontWeight: 600,
                           }}>
                             {e.type === "income" ? "收" : "支"}
@@ -1069,21 +1052,21 @@
                           {e.auto && (
                             <span style={{
                               fontSize: 10, padding: "2px 6px", borderRadius: 3,
-                              background: "#efe7dc", color: "#8b7a6a", fontWeight: 600,
+                              background: "#efece6", color: "#7a736b", fontWeight: 600,
                             }}>自動</span>
                           )}
                         </div>
-                        {e.note && <div style={{ fontSize: 12, color: "#8b7a6a", marginTop: 2 }}>{e.note}</div>}
+                        {e.note && <div style={{ fontSize: 12, color: "#7a736b", marginTop: 2 }}>{e.note}</div>}
                       </div>
                       <div style={{
                         fontSize: 14, fontWeight: 600,
-                        color: e.type === "income" ? "#5a8b6b" : "#8b5a5a",
+                        color: e.type === "income" ? "#1f8a5a" : "#c62a1e",
                         marginRight: 6,
                       }}>
                         {e.type === "income" ? "+" : "-"}{fmt(e.amount)}
                       </div>
                       <button onClick={() => startEdit(e)} style={S.iconBtn}>{I.edit}</button>
-                      <button onClick={() => handleDelete(e)} style={{...S.iconBtn, color: "#8b5a5a"}}>{I.trash}</button>
+                      <button onClick={() => handleDelete(e)} style={{...S.iconBtn, color: "#c62a1e"}}>{I.trash}</button>
                     </div>
                   );
                 })}
@@ -1096,7 +1079,7 @@
             <div style={S.modalBack} onClick={() => setEditingRate(false)}>
               <div style={S.modal} onClick={(e) => e.stopPropagation()}>
                 <div style={S.modalTitle}>設定平台抽成比例</div>
-                <div style={{ fontSize: 12, color: "#8b7a6a", marginBottom: 12, lineHeight: 1.6 }}>
+                <div style={{ fontSize: 12, color: "#7a736b", marginBottom: 12, lineHeight: 1.6 }}>
                   設定後，每記一筆 Uber 營收，系統會自動幫你在「平台服務成本」記一筆抽成支出，
                   損益表跟淨利就是扣掉抽成之後的真實數字。
                   <br />
@@ -1176,7 +1159,7 @@
           <div style={S.monthNav}>
             <button onClick={() => changeMonth(-1)} style={S.navBtn}>{I.left}</button>
             <div style={S.monthTitle}>
-              <div style={{ fontSize: 11, color: "#8b7a6a", letterSpacing: 2 }}>
+              <div style={{ fontSize: 11, color: "#7a736b", letterSpacing: 2 }}>
                 {yearROC(selectedMonth)} 年 / {selectedMonth.split("-")[0]}
               </div>
               <div style={{ fontSize: 22, fontWeight: 700, fontFamily: "var(--font-display)" }}>
@@ -1189,23 +1172,23 @@
           <div style={{
             ...S.profitCard,
             background: profitable
-              ? "linear-gradient(135deg, #d4e8d8 0%, #b8d4be 100%)"
-              : "linear-gradient(135deg, #f0d8d8 0%, #e0b8b8 100%)",
+              ? "linear-gradient(135deg, #cfe8db 0%, #a9d6bf 100%)"
+              : "linear-gradient(135deg, #f7d4d0 0%, #eeb3ab 100%)",
           }}>
-            <div style={{ fontSize: 11, letterSpacing: 3, color: "#5a4a3a", opacity: 0.7 }}>淨利</div>
+            <div style={{ fontSize: 11, letterSpacing: 3, color: "#3d3833", opacity: 0.7 }}>淨利</div>
             <div style={{
               fontSize: 38, fontWeight: 800, fontFamily: "var(--font-display)",
-              color: profitable ? "#3a5a44" : "#5a3a3a",
+              color: profitable ? "#16603f" : "#8f1d14",
               letterSpacing: -1, marginTop: 4,
             }}>
               {profitable ? "+" : ""}{fmt(report.netProfit)}
             </div>
-            <div style={{ fontSize: 13, color: "#5a4a3a", opacity: 0.7, marginTop: 2 }}>
+            <div style={{ fontSize: 13, color: "#3d3833", opacity: 0.7, marginTop: 2 }}>
               佔營收 {totalIncome > 0 ? fmtPct(report.netProfit / totalIncome) : "—"}
             </div>
           </div>
 
-          <div style={{fontSize: 11, color: "#8b7a6a", textAlign: "center", marginTop: -8, marginBottom: -4}}>
+          <div style={{fontSize: 11, color: "#7a736b", textAlign: "center", marginTop: -8, marginBottom: -4}}>
             點擊任一項目可查看明細
           </div>
 
@@ -1218,9 +1201,9 @@
             </div>
 
             <div onClick={() => setDetailCat({ id: "_income", label: "營業收入", type: "income" })}
-              style={{ ...S.reportRow, background: "#fdf8f0", cursor: "pointer" }}>
+              style={{ ...S.reportRow, background: "#faf8f5", cursor: "pointer" }}>
               <div style={{ flex: 2, fontWeight: 600, minWidth: 0 }}>營業收入 ›</div>
-              <div style={{ flex: 2, fontSize: 12, color: "#8b7a6a", minWidth: 0 }}>POS+Uber</div>
+              <div style={{ flex: 2, fontSize: 12, color: "#7a736b", minWidth: 0 }}>POS+Uber</div>
               <div style={{ flex: 2, textAlign: "right", fontWeight: 600, paddingRight: 8, minWidth: 0 }}>{fmt(totalIncome)}</div>
               <div style={{ flex: 1.2, textAlign: "right", fontSize: 12, minWidth: 0 }}>100.00%</div>
             </div>
@@ -1234,9 +1217,9 @@
                   <div style={{ flex: 2, fontWeight: 500, borderLeft: `3px solid ${CAT_COLOR[c.id]}`, paddingLeft: 8, minWidth: 0 }}>
                     {c.label} ›
                   </div>
-                  <div style={{ flex: 2, fontSize: 11, color: "#8b7a6a", minWidth: 0 }}>{c.hint}</div>
+                  <div style={{ flex: 2, fontSize: 11, color: "#7a736b", minWidth: 0 }}>{c.hint}</div>
                   <div style={{ flex: 2, textAlign: "right", paddingRight: 8, minWidth: 0 }}>{fmt(amt)}</div>
-                  <div style={{ flex: 1.2, textAlign: "right", fontSize: 12, color: "#8b7a6a", minWidth: 0 }}>
+                  <div style={{ flex: 1.2, textAlign: "right", fontSize: 12, color: "#7a736b", minWidth: 0 }}>
                     {fmtPct(pct)}
                   </div>
                 </div>
@@ -1245,20 +1228,20 @@
 
             <div style={{
               ...S.reportRow,
-              background: profitable ? "#e8f0ea" : "#f0e8e8",
-              fontWeight: 700, borderTop: "2px solid #3a2e22", borderBottom: "none",
+              background: profitable ? "#e6f3ec" : "#fbe9e7",
+              fontWeight: 700, borderTop: "2px solid #2a2724", borderBottom: "none",
             }}>
               <div style={{ flex: 2, minWidth: 0 }}>淨利</div>
-              <div style={{ flex: 2, fontSize: 11, color: "#5a4a3a", minWidth: 0 }}>營業額 - 成本費用</div>
+              <div style={{ flex: 2, fontSize: 11, color: "#3d3833", minWidth: 0 }}>營業額 - 成本費用</div>
               <div style={{
                 flex: 2, textAlign: "right", paddingRight: 8, minWidth: 0,
-                color: profitable ? "#3a5a44" : "#5a3a3a",
+                color: profitable ? "#16603f" : "#8f1d14",
               }}>
                 {profitable ? "+" : ""}{fmt(report.netProfit)}
               </div>
               <div style={{
                 flex: 1.2, textAlign: "right", fontSize: 12, minWidth: 0,
-                color: profitable ? "#3a5a44" : "#5a3a3a",
+                color: profitable ? "#16603f" : "#8f1d14",
               }}>
                 {totalIncome > 0 ? fmtPct(report.netProfit / totalIncome) : "—"}
               </div>
@@ -1275,9 +1258,9 @@
               <span>Uber營收</span>
               <span style={{ fontWeight: 600 }}>{fmt(report.income.uber)}</span>
             </div>
-            <div style={{ ...S.subRow, borderTop: "1px solid #d4c4b0", paddingTop: 8, marginTop: 4 }}>
+            <div style={{ ...S.subRow, borderTop: "1px solid #dcd6cc", paddingTop: 8, marginTop: 4 }}>
               <span style={{ fontWeight: 600 }}>合計</span>
-              <span style={{ fontWeight: 700, color: "#5a8b6b" }}>{fmt(totalIncome)}</span>
+              <span style={{ fontWeight: 700, color: "#1f8a5a" }}>{fmt(totalIncome)}</span>
             </div>
           </div>
 
@@ -1292,12 +1275,12 @@
                 onClick={(e) => e.stopPropagation()}>
                 <div style={{display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12}}>
                   <div>
-                    <div style={{fontSize: 11, color: "#8b7a6a", letterSpacing: 1}}>
+                    <div style={{fontSize: 11, color: "#7a736b", letterSpacing: 1}}>
                       {yearROC(selectedMonth)}年 {monthOf(selectedMonth)}月
                     </div>
                     <div style={S.modalTitle}>{detailCat.label} 明細</div>
                   </div>
-                  <button onClick={() => setDetailCat(null)} style={{color: "#8b7a6a"}}>{I.x}</button>
+                  <button onClick={() => setDetailCat(null)} style={{color: "#7a736b"}}>{I.x}</button>
                 </div>
 
                 {detailEntries.length === 0 ? (
@@ -1321,8 +1304,8 @@
                           {sortedKeys.map((key) => (
                             <div key={key} style={{
                               padding: "10px 12px",
-                              background: "#fefcf8",
-                              border: "1px solid #e8dfd0",
+                              background: "#ffffff",
+                              border: "1px solid #e6e1d9",
                               borderRadius: 6,
                               marginBottom: 6,
                             }}>
@@ -1330,7 +1313,7 @@
                                 <span style={{fontSize: 14, fontWeight: 600}}>{key}</span>
                                 <span style={{
                                   fontSize: 14, fontWeight: 700, fontFamily: "var(--font-display)",
-                                  color: detailCat.type === "income" ? "#5a8b6b" : "#8b5a5a",
+                                  color: detailCat.type === "income" ? "#1f8a5a" : "#c62a1e",
                                 }}>
                                   {detailCat.type === "income" ? "+" : "-"}{fmt(groups[key].total)}
                                 </span>
@@ -1338,7 +1321,7 @@
                               {groups[key].items.map((e) => (
                                 <div key={e.id} style={{
                                   display: "flex", justifyContent: "space-between",
-                                  fontSize: 12, color: "#8b7a6a", paddingLeft: 8, marginTop: 2,
+                                  fontSize: 12, color: "#7a736b", paddingLeft: 8, marginTop: 2,
                                 }}>
                                   <span>{e.date}</span>
                                   <span>{fmt(e.amount)}</span>
@@ -1348,8 +1331,8 @@
                           ))}
                           <div style={{
                             padding: "10px 12px",
-                            background: "#3a2e22",
-                            color: "#fefcf8",
+                            background: "#2a2724",
+                            color: "#ffffff",
                             borderRadius: 6,
                             display: "flex", justifyContent: "space-between", alignItems: "center",
                             marginTop: 8,
@@ -1448,7 +1431,7 @@
         <div style={S.tabContent}>
           <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", marginBottom: 4 }}>
             <div>
-              <div style={{ fontSize: 11, color: "#8b7a6a", letterSpacing: 2 }}>MONTHLY TREND</div>
+              <div style={{ fontSize: 11, color: "#7a736b", letterSpacing: 2 }}>MONTHLY TREND</div>
               <div style={{ fontSize: 22, fontWeight: 700, fontFamily: "var(--font-display)" }}>營收走勢</div>
             </div>
             <button onClick={() => { setGoalInput(monthlyGoal ? String(monthlyGoal) : ""); setEditingGoal(true); }}
@@ -1467,24 +1450,24 @@
               <div style={{
                 ...S.goalProgress,
                 background: reached
-                  ? "linear-gradient(135deg, #d4e8d8 0%, #b8d4be 100%)"
-                  : "linear-gradient(135deg, #fdf8f0 0%, #f5ebd8 100%)",
+                  ? "linear-gradient(135deg, #cfe8db 0%, #a9d6bf 100%)"
+                  : "linear-gradient(135deg, #faf8f5 0%, #f3efe9 100%)",
               }}>
                 <div style={{display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6}}>
-                  <span style={{fontSize: 11, color: "#5a4a3a", letterSpacing: 1}}>本月目標達成</span>
+                  <span style={{fontSize: 11, color: "#3d3833", letterSpacing: 1}}>本月目標達成</span>
                   <span style={{fontSize: 13, fontWeight: 700, fontFamily: "var(--font-display)",
-                    color: reached ? "#3a5a44" : "#8b6f4e"}}>
+                    color: reached ? "#16603f" : "#ea4b11"}}>
                     {pct.toFixed(1)}%
                   </span>
                 </div>
-                <div style={{height: 6, background: "#e8dfd0", borderRadius: 3, overflow: "hidden"}}>
+                <div style={{height: 6, background: "#e6e1d9", borderRadius: 3, overflow: "hidden"}}>
                   <div style={{
                     width: `${Math.min(pct, 100)}%`, height: "100%",
-                    background: reached ? "#5a8b6b" : "#c4956c",
+                    background: reached ? "#1f8a5a" : "#ea4b11",
                     transition: "width 0.4s",
                   }} />
                 </div>
-                <div style={{fontSize: 11, color: "#8b7a6a", marginTop: 4}}>
+                <div style={{fontSize: 11, color: "#7a736b", marginTop: 4}}>
                   {reached
                     ? `🎉 已達標,超出 ${fmt(thisMonthData.revenue - monthlyGoal)}`
                     : `還差 ${fmt(monthlyGoal - thisMonthData.revenue)}`}
@@ -1510,23 +1493,23 @@
             <div style={S.statsGrid}>
               <div style={S.statCard}>
                 <div style={S.statLabel}>本月營收</div>
-                <div style={{...S.statValue, color: "#3a5a44"}}>{fmt(stats.latest.revenue)}</div>
+                <div style={{...S.statValue, color: "#16603f"}}>{fmt(stats.latest.revenue)}</div>
                 {stats.revChange !== null && (
-                  <div style={{...S.statChange, color: stats.revChange >= 0 ? "#5a8b6b" : "#8b5a5a"}}>
+                  <div style={{...S.statChange, color: stats.revChange >= 0 ? "#1f8a5a" : "#c62a1e"}}>
                     {stats.revChange >= 0 ? "▲" : "▼"} {fmtPct(Math.abs(stats.revChange))}
-                    <span style={{ fontSize: 10, color: "#8b7a6a", marginLeft: 4 }}>vs 上月</span>
+                    <span style={{ fontSize: 10, color: "#7a736b", marginLeft: 4 }}>vs 上月</span>
                   </div>
                 )}
               </div>
               <div style={S.statCard}>
                 <div style={S.statLabel}>本月淨利</div>
-                <div style={{...S.statValue, color: stats.latest.profit >= 0 ? "#3a5a44" : "#5a3a3a"}}>
+                <div style={{...S.statValue, color: stats.latest.profit >= 0 ? "#16603f" : "#8f1d14"}}>
                   {stats.latest.profit >= 0 ? "+" : ""}{fmt(stats.latest.profit)}
                 </div>
                 {stats.profitChange !== null && (
-                  <div style={{...S.statChange, color: stats.profitChange >= 0 ? "#5a8b6b" : "#8b5a5a"}}>
+                  <div style={{...S.statChange, color: stats.profitChange >= 0 ? "#1f8a5a" : "#c62a1e"}}>
                     {stats.profitChange >= 0 ? "▲" : "▼"} {fmt(Math.abs(stats.profitChange))}
-                    <span style={{ fontSize: 10, color: "#8b7a6a", marginLeft: 4 }}>vs 上月</span>
+                    <span style={{ fontSize: 10, color: "#7a736b", marginLeft: 4 }}>vs 上月</span>
                   </div>
                 )}
               </div>
@@ -1539,33 +1522,33 @@
 
           {data.length > 0 && (
             <div style={S.chartCard}>
-              <div style={{ fontSize: 11, color: "#8b7a6a", letterSpacing: 2, marginBottom: 8 }}>
+              <div style={{ fontSize: 11, color: "#7a736b", letterSpacing: 2, marginBottom: 8 }}>
                 營收 × 淨利 走勢
               </div>
               <ResponsiveContainer width="100%" height={260}>
                 <LineChart data={data} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="2 4" stroke="#e8dfd0" vertical={false} />
-                  <XAxis dataKey="label" tick={{ fontSize: 11, fill: "#8b7a6a" }}
-                    axisLine={{ stroke: "#d4c4b0" }} tickLine={false} />
-                  <YAxis tick={{ fontSize: 10, fill: "#8b7a6a" }} axisLine={false} tickLine={false}
+                  <CartesianGrid strokeDasharray="2 4" stroke="#e6e1d9" vertical={false} />
+                  <XAxis dataKey="label" tick={{ fontSize: 11, fill: "#7a736b" }}
+                    axisLine={{ stroke: "#dcd6cc" }} tickLine={false} />
+                  <YAxis tick={{ fontSize: 10, fill: "#7a736b" }} axisLine={false} tickLine={false}
                     tickFormatter={(v) => v >= 10000 ? `${(v / 10000).toFixed(0)}萬` : v} />
                   <Tooltip
-                    contentStyle={{ background: "#fdf8f0", border: "1px solid #d4c4b0", borderRadius: 6, fontSize: 12 }}
+                    contentStyle={{ background: "#faf8f5", border: "1px solid #dcd6cc", borderRadius: 6, fontSize: 12 }}
                     labelFormatter={(label, payload) => {
                       if (payload && payload[0]) return payload[0].payload.fullLabel;
                       return label;
                     }}
                     formatter={(value, name) => [fmt(value), name]} />
                   <Legend wrapperStyle={{ fontSize: 12, paddingTop: 8 }} iconType="line" />
-                  <ReferenceLine y={0} stroke="#a89880" strokeDasharray="3 3" />
+                  <ReferenceLine y={0} stroke="#8a837b" strokeDasharray="3 3" />
                   {monthlyGoal > 0 && (
-                    <ReferenceLine y={monthlyGoal} stroke="#c4956c" strokeDasharray="6 4" strokeWidth={1.5}
-                      label={{ value: `目標 ${fmt(monthlyGoal)}`, position: "insideTopRight", fill: "#a8826a", fontSize: 10 }} />
+                    <ReferenceLine y={monthlyGoal} stroke="#ea4b11" strokeDasharray="6 4" strokeWidth={1.5}
+                      label={{ value: `目標 ${fmt(monthlyGoal)}`, position: "insideTopRight", fill: "#2a2724", fontSize: 10 }} />
                   )}
-                  <Line type="monotone" dataKey="revenue" name="營收" stroke="#a8826a"
-                    strokeWidth={2.5} dot={{ fill: "#a8826a", r: 3 }} activeDot={{ r: 5 }} />
-                  <Line type="monotone" dataKey="profit" name="淨利" stroke="#5a8b6b"
-                    strokeWidth={2.5} dot={{ fill: "#5a8b6b", r: 3 }} activeDot={{ r: 5 }} />
+                  <Line type="monotone" dataKey="revenue" name="營收" stroke="#2a2724"
+                    strokeWidth={2.5} dot={{ fill: "#2a2724", r: 3 }} activeDot={{ r: 5 }} />
+                  <Line type="monotone" dataKey="profit" name="淨利" stroke="#1f8a5a"
+                    strokeWidth={2.5} dot={{ fill: "#1f8a5a", r: 3 }} activeDot={{ r: 5 }} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
@@ -1575,21 +1558,21 @@
             <div style={S.subBox}>
               <div style={S.subBoxTitle}>區間統計</div>
               <div style={S.subRow}>
-                <span style={{ color: "#8b7a6a" }}>平均月營收</span>
+                <span style={{ color: "#7a736b" }}>平均月營收</span>
                 <span style={{ fontWeight: 600 }}>{fmt(stats.avgRev)}</span>
               </div>
               <div style={S.subRow}>
-                <span style={{ color: "#8b7a6a" }}>平均月淨利</span>
-                <span style={{ fontWeight: 600, color: stats.avgProfit >= 0 ? "#5a8b6b" : "#8b5a5a" }}>
+                <span style={{ color: "#7a736b" }}>平均月淨利</span>
+                <span style={{ fontWeight: 600, color: stats.avgProfit >= 0 ? "#1f8a5a" : "#c62a1e" }}>
                   {stats.avgProfit >= 0 ? "+" : ""}{fmt(stats.avgProfit)}
                 </span>
               </div>
               <div style={S.subRow}>
-                <span style={{ color: "#8b7a6a" }}>最高營收月</span>
+                <span style={{ color: "#7a736b" }}>最高營收月</span>
                 <span style={{ fontWeight: 600 }}>{stats.maxRev.fullLabel} · {fmt(stats.maxRev.revenue)}</span>
               </div>
               <div style={S.subRow}>
-                <span style={{ color: "#8b7a6a" }}>最低營收月</span>
+                <span style={{ color: "#7a736b" }}>最低營收月</span>
                 <span style={{ fontWeight: 600 }}>{stats.minRev.fullLabel} · {fmt(stats.minRev.revenue)}</span>
               </div>
             </div>
@@ -1600,7 +1583,7 @@
             <div style={S.modalBack} onClick={() => setEditingGoal(false)}>
               <div style={S.modal} onClick={(e) => e.stopPropagation()}>
                 <div style={S.modalTitle}>設定每月目標營收</div>
-                <div style={{fontSize: 12, color: "#8b7a6a", marginBottom: 12, lineHeight: 1.5}}>
+                <div style={{fontSize: 12, color: "#7a736b", marginBottom: 12, lineHeight: 1.5}}>
                   設定後,走勢圖會畫一條虛線,本月達成率也會即時顯示。
                   輸入 0 可取消目標。
                 </div>
@@ -1643,9 +1626,9 @@
       return (
         <div style={S.tabContent}>
           <div style={{ marginBottom: 4 }}>
-            <div style={{ fontSize: 11, color: "#8b7a6a", letterSpacing: 2 }}>HISTORY</div>
+            <div style={{ fontSize: 11, color: "#7a736b", letterSpacing: 2 }}>HISTORY</div>
             <div style={{ fontSize: 22, fontWeight: 700, fontFamily: "var(--font-display)" }}>歷史月份</div>
-            <div style={{ fontSize: 12, color: "#8b7a6a", marginTop: 4 }}>
+            <div style={{ fontSize: 12, color: "#7a736b", marginTop: 4 }}>
               共 {monthlyData.length} 個月的紀錄
             </div>
           </div>
@@ -1661,7 +1644,7 @@
                 <div key={m.ym} style={S.historyCard}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
                     <div>
-                      <div style={{ fontSize: 11, color: "#8b7a6a", letterSpacing: 1 }}>
+                      <div style={{ fontSize: 11, color: "#7a736b", letterSpacing: 1 }}>
                         {yearROC(m.ym)} 年
                       </div>
                       <div style={{ fontSize: 20, fontWeight: 700, fontFamily: "var(--font-display)" }}>
@@ -1669,10 +1652,10 @@
                       </div>
                     </div>
                     <div style={{ textAlign: "right" }}>
-                      <div style={{ fontSize: 10, color: "#8b7a6a", letterSpacing: 1 }}>淨利</div>
+                      <div style={{ fontSize: 10, color: "#7a736b", letterSpacing: 1 }}>淨利</div>
                       <div style={{
                         fontSize: 20, fontWeight: 700, fontFamily: "var(--font-display)",
-                        color: m.netProfit >= 0 ? "#3a5a44" : "#5a3a3a",
+                        color: m.netProfit >= 0 ? "#16603f" : "#8f1d14",
                       }}>
                         {m.netProfit >= 0 ? "+" : ""}{fmt(m.netProfit)}
                       </div>
@@ -1686,7 +1669,7 @@
                       {revChange !== null && (
                         <div style={{
                           fontSize: 10,
-                          color: revChange >= 0 ? "#5a8b6b" : "#8b5a5a",
+                          color: revChange >= 0 ? "#1f8a5a" : "#c62a1e",
                           marginTop: 2,
                         }}>
                           {revChange >= 0 ? "▲" : "▼"} {fmtPct(Math.abs(revChange))}

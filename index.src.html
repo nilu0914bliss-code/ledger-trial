@@ -7,8 +7,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="記帳" />
-  <title>店舖記帳</title>
+  <meta name="apple-mobile-web-app-title" content="店務小幫手" />
+  <title>店務小幫手</title>
 
   <!-- App icon -->
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
@@ -511,7 +511,7 @@
       app: { minHeight: "100vh", background: "linear-gradient(180deg, #f6f4f0 0%, #efece6 100%)", color: "#2a2724", paddingBottom: 80, maxWidth: 480, margin: "0 auto", position: "relative" },
       loading: { minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background: "#f6f4f0" },
       spinner: { width: 32, height: 32, border: "3px solid #e6e1d9", borderTopColor: "#ea4b11", borderRadius: "50%", animation: "spin 0.8s linear infinite" },
-      header: { padding: "16px 20px 14px", borderBottom: "1px solid #2a2724", color: "#ffffff", background: "rgba(42, 39, 36, 0.97)", backdropFilter: "blur(8px)", position: "sticky", top: 0, zIndex: 10, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 },
+      header: { padding: "16px 20px 14px", borderBottom: "1px solid #2a2724", color: "#ffffff", background: "#2a2724", position: "sticky", top: 0, zIndex: 10, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 },
       brand: { display: "flex", alignItems: "center", gap: 8 },
       brandText: { fontSize: 17, fontWeight: 700, fontFamily: "var(--font-display)", letterSpacing: 1 },
       headerSub: { fontSize: 11, color: "#b8b1a8", marginTop: 2, letterSpacing: 1 },
@@ -577,7 +577,7 @@
       historyStats: { display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8, marginTop: 12, paddingTop: 12, borderTop: "1px dashed #e6e1d9" },
       histLabel: { fontSize: 10, color: "#7a736b", letterSpacing: 1 },
       histValue: { fontSize: 14, fontWeight: 600, marginTop: 2 },
-      tabbar: { position: "fixed", bottom: 0, left: "50%", transform: "translateX(-50%)", width: "100%", maxWidth: 480, display: "flex", background: "rgba(255, 255, 255, 0.96)", backdropFilter: "blur(12px)", borderTop: "1px solid #e6e1d9", paddingBottom: "env(safe-area-inset-bottom)", zIndex: 20 },
+      tabbar: { position: "fixed", bottom: 0, left: "50%", transform: "translateX(-50%)", width: "100%", maxWidth: 480, display: "flex", background: "#ffffff", borderTop: "1px solid #e6e1d9", paddingBottom: "env(safe-area-inset-bottom)", zIndex: 20 },
       tabBtn: { flex: 1, padding: "10px 0 12px", display: "flex", flexDirection: "column", alignItems: "center", color: "#3d3833" },
       tabBtnActive: { color: "#2a2724" },
       // 彈窗
@@ -668,7 +668,7 @@
       return (
         <div style={S.authPage}>
           <div style={S.authBox}>
-            <div style={S.authTitle}>店舖記帳</div>
+            <div style={S.authTitle}>店務小幫手</div>
             <div style={S.authSubtitle}>登入帳號</div>
 
             {error && <div style={S.authError}>{error}</div>}
@@ -819,7 +819,7 @@
             <header style={S.header}>
               <div style={S.brand}>
                 <span style={{color: "#ea4b11"}}>{I.store}</span>
-                <span style={S.brandText}>店舖記帳</span>
+                <span style={S.brandText}>店務小幫手</span>
               </div>
               <button onClick={handleLogout} style={{...S.iconBtn, padding: 6, color: "#b8b1a8"}}>{I.logout}</button>
             </header>
@@ -842,7 +842,7 @@
           <header style={S.header}>
             <div style={S.brand}>
               <span style={{color: "#ea4b11"}}>{I.store}</span>
-              <span style={S.brandText}>店舖記帳</span>
+              <span style={S.brandText}>店務小幫手</span>
             </div>
             <div style={{display: "flex", alignItems: "center", gap: 6}}>
               <button onClick={() => setShowShopMenu(true)} style={S.shopBtn}>
@@ -1516,7 +1516,7 @@
       g.textAlign = "right"; g.fillStyle = pos ? "#7fe0ae" : "#ff9a8f"; g.font = F(800, 44);
       g.fillText(`${pos ? "+" : "−"}${fmt(Math.abs(report.netProfit))}`, W - 100, y + 56); g.textAlign = "left";
       g.fillStyle = "#9c968d"; g.font = F(400, 24);
-      g.fillText(`產生日期 ${todayStr()}・店舖記帳`, 60, H - 40);
+      g.fillText(`產生日期 ${todayStr()}・店務小幫手`, 60, H - 40);
     }
 
     function ReportShare({ shopName, ym, report, onClose }) {

@@ -7,8 +7,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="記帳" />
-  <title>店舖記帳</title>
+  <meta name="apple-mobile-web-app-title" content="店務小幫手" />
+  <title>店務小幫手</title>
 
   <!-- App icon -->
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
@@ -914,8 +914,7 @@ const S = {
     padding: "16px 20px 14px",
     borderBottom: "1px solid #2a2724",
     color: "#ffffff",
-    background: "rgba(42, 39, 36, 0.97)",
-    backdropFilter: "blur(8px)",
+    background: "#2a2724",
     position: "sticky",
     top: 0,
     zIndex: 10,
@@ -1379,8 +1378,7 @@ const S = {
     width: "100%",
     maxWidth: 480,
     display: "flex",
-    background: "rgba(255, 255, 255, 0.96)",
-    backdropFilter: "blur(12px)",
+    background: "#ffffff",
     borderTop: "1px solid #e6e1d9",
     paddingBottom: "env(safe-area-inset-bottom)",
     zIndex: 20
@@ -1637,7 +1635,7 @@ function AuthPage() {
     style: S.authBox
   }, /*#__PURE__*/React.createElement("div", {
     style: S.authTitle
-  }, "店舖記帳"), /*#__PURE__*/React.createElement("div", {
+  }, "店務小幫手"), /*#__PURE__*/React.createElement("div", {
     style: S.authSubtitle
   }, "登入帳號"), error && /*#__PURE__*/React.createElement("div", {
     style: S.authError
@@ -1824,7 +1822,7 @@ function MainApp({
       }
     }, I.store), /*#__PURE__*/React.createElement("span", {
       style: S.brandText
-    }, "店舖記帳")), /*#__PURE__*/React.createElement("button", {
+    }, "店務小幫手")), /*#__PURE__*/React.createElement("button", {
       onClick: handleLogout,
       style: {
         ...S.iconBtn,
@@ -1875,7 +1873,7 @@ function MainApp({
     }
   }, I.store), /*#__PURE__*/React.createElement("span", {
     style: S.brandText
-  }, "店舖記帳")), /*#__PURE__*/React.createElement("div", {
+  }, "店務小幫手")), /*#__PURE__*/React.createElement("div", {
     style: {
       display: "flex",
       alignItems: "center",
@@ -3027,7 +3025,7 @@ function drawReport(canvas, {
   g.textAlign = "left";
   g.fillStyle = "#9c968d";
   g.font = F(400, 24);
-  g.fillText(`產生日期 ${todayStr()}・店舖記帳`, 60, H - 40);
+  g.fillText(`產生日期 ${todayStr()}・店務小幫手`, 60, H - 40);
 }
 function ReportShare({
   shopName,

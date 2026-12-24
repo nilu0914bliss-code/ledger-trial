@@ -1,7 +1,7 @@
 {
-  "name": "店舖記帳",
-  "short_name": "記帳",
-  "description": "店舖記帳系統",
+  "name": "店務小幫手",
+  "short_name": "店務小幫手",
+  "description": "店務小幫手：營收、成本、淨利每月自動算好",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#f6f4f0",

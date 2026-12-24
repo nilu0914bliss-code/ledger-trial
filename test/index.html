@@ -393,7 +393,7 @@
       <button onClick={onClick} style={{fontSize: 11, padding: "2px 8px", borderRadius: 10, background: "#fdeee7", color: "#ea4b11", fontWeight: 700, flexShrink: 0}}>單據</button>
     );
 
-    function RecurringSheet({ user, shopId, items, monthPhotos, onAddNew, onClose, onConfirmAction }) {
+    function RecurringSheet({ user, shopId, items, entries = [], monthPhotos, onAddNew, onClose, onConfirmAction }) {
       const active = items.filter((r) => r.active);
       const total = active.reduce((a, r) => a + (r.amount || 0), 0);
       const toggle = async (r) => {
@@ -402,12 +402,24 @@
         // 重新啟用：不補記暫停期間，從下一次到期日開始
         await updateRecurring(user.uid, shopId, r.id, { active: true, lastYm: d >= r.day ? cur : prevYm(cur) });
       };
-      const del = (r) => onConfirmAction({
-        title: "刪除這個固定支出?",
-        message: `${r.note || "固定支出"} · 每月 ${r.day} 號 · ${fmt(r.amount)}\n只會刪掉設定，已經記過的明細不會被刪。`,
-        danger: true,
-        onConfirm: async () => { await removeRecurring(user.uid, shopId, r.id); onConfirmAction(null); },
-      });
+      const del = (r) => {
+        const cur = ymOf(todayStr());
+        const thisMonth = entries.filter((e) => e.recurId === r.id && ymOf(e.date) === cur);
+        onConfirmAction({
+          title: "刪除這個固定支出?",
+          message: `${r.note || "固定支出"} · 每月 ${r.day} 號 · ${fmt(r.amount)}\n` +
+            (thisMonth.length ? `本月已記的 ${thisMonth.length} 筆會一起刪除；以前月份的明細會保留。` : "之後不會再自動記帳；以前月份的明細會保留。"),
+          danger: true,
+          onConfirm: async () => {
+            for (const e of thisMonth) {
+              await removeReceipt(user.uid, shopId, e.receiptId);
+              await removeEntry(user.uid, shopId, e.id);
+            }
+            await removeRecurring(user.uid, shopId, r.id);
+            onConfirmAction(null);
+          },
+        });
+      };
       return (
         <div style={S.modalBack} onClick={onClose}>
           <div style={{...S.modal, maxWidth: 420, maxHeight: "85vh", display: "flex", flexDirection: "column"}} onClick={(e) => e.stopPropagation()}>
@@ -953,6 +965,7 @@
       const [note, setNote] = useState("");
       const [editingId, setEditingId] = useState(null);
       const [showSuccess, setShowSuccess] = useState(false);
+      const [saving, setSaving] = useState(false);
       const [editingRate, setEditingRate] = useState(false);
       const [rateInput, setRateInput] = useState("");
 
@@ -1006,7 +1019,8 @@
 
       const handleSubmit = async () => {
         const amt = parseFloat(amount);
-        if (!amt || amt <= 0) return;
+        if (!amt || amt <= 0 || saving) return;
+        setSaving(true);
 
         const data = {
           date, type,
@@ -1037,16 +1051,17 @@
             }
             setEditingId(null);
           } else {
-            const ref = await addEntry(user.uid, shopId, data);
-            if (data.type === "income" && data.category === "uber" && ref?.id) {
-              await syncUberFee(ref.id, amt, date);
-            }
             if (repeat && data.type === "expense") {
               const d = Math.min(28, Math.max(1, parseInt(repeatDay) || 1));
               // 這個月已經記了這一筆，從下個月開始自動記
-              await addRecurring(user.uid, shopId, {
+              const rref = await addRecurring(user.uid, shopId, {
                 note: data.note, category: data.category, amount: amt, day: d, lastYm: ymOf(todayStr()) > ymOf(date) ? ymOf(todayStr()) : ymOf(date),
               });
+              data.recur = true; data.recurId = rref.id;
+            }
+            const ref = await addEntry(user.uid, shopId, data);
+            if (data.type === "income" && data.category === "uber" && ref?.id) {
+              await syncUberFee(ref.id, amt, date);
             }
           }
           setAmount("");
@@ -1056,6 +1071,8 @@
           setTimeout(() => setShowSuccess(false), 1200);
         } catch (err) {
           alert("儲存失敗：" + err.message);
+        } finally {
+          setSaving(false);
         }
       };
 
@@ -1310,13 +1327,13 @@
             </div>
           )}
 
-          <button onClick={handleSubmit} disabled={!amount || photoBusy}
+          <button onClick={handleSubmit} disabled={!amount || photoBusy || saving}
             style={{
               ...S.submitBtn,
-              opacity: amount ? 1 : 0.4,
+              opacity: amount && !saving ? 1 : 0.4,
               background: type === "income" ? "#1f8a5a" : "#c62a1e",
             }}>
-            {showSuccess ? <><span>{I.check}</span> 已儲存</> : editingId ? "儲存修改" : `新增${type === "income" ? "收入" : "支出"}`}
+            {saving ? (photo ? "上傳單據中…" : "儲存中…") : showSuccess ? <><span>{I.check}</span> 已儲存</> : editingId ? "儲存修改" : `新增${type === "income" ? "收入" : "支出"}`}
           </button>
 
           <div style={S.dayTotal}>
@@ -1396,7 +1413,7 @@
           )}
 
           {showRecur && (
-            <RecurringSheet user={user} shopId={shopId} items={recurItems} monthPhotos={monthPhotos}
+            <RecurringSheet user={user} shopId={shopId} items={recurItems} entries={entries} monthPhotos={monthPhotos}
               onConfirmAction={onConfirmAction}
               onClose={() => setShowRecur(false)}
               onAddNew={() => { setShowRecur(false); cancelEdit(); setType("expense"); setCategory("fixed"); setRepeat(true); window.scrollTo({ top: 0, behavior: "smooth" }); }} />

@@ -1,0 +1,2090 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#2a2724" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="記帳" />
+  <title>店舖記帳（測試版）</title>
+
+  <!-- App icon -->
+  <link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="64x64" href="../icons/favicon-64.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="../icons/icon-180.png" />
+  <link rel="manifest" href="../manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;900&display=swap" rel="stylesheet" />
+
+  <!-- React -->
+  <script crossorigin src="../vendor/react.min.js"></script>
+  <script crossorigin src="../vendor/react-dom.min.js"></script>
+  <!-- Babel for in-browser JSX compilation -->
+  <script src="../vendor/babel.min.js"></script>
+  <!-- Recharts -->
+  <script crossorigin src="../vendor/prop-types.min.js"></script>
+  <script crossorigin src="../vendor/recharts.js"></script>
+
+  <style>
+    :root {
+      --font-display: 'Noto Sans TC', system-ui, sans-serif;
+      --font-body: 'Noto Sans TC', system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: var(--font-body);
+      -webkit-font-smoothing: antialiased;
+      background: #f6f4f0;
+      color: #2a2724;
+      overscroll-behavior-y: none;
+    }
+    input, button, select, textarea { font-family: inherit; }
+    input[type="date"]::-webkit-calendar-picker-indicator { opacity: 0.5; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    button { cursor: pointer; border: none; background: none; padding: 0; }
+    button:active:not(:disabled) { transform: scale(0.98); }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <!-- ============================================
+       Firebase 設定區
+       ============================================
+       使用步驟（參考 README.md）：
+       1. 到 https://console.firebase.google.com 建立專案
+       2. 啟用 Authentication > Email/密碼
+       3. 啟用 Firestore Database
+       4. 在「專案設定」-> 新增「網頁應用程式」
+       5. 把 firebaseConfig 複製貼到下方
+       ============================================ -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js";
+    import {
+      getAuth, signInWithEmailAndPassword,
+      onAuthStateChanged, signOut
+    } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-auth.js";
+    import {
+      getFirestore, collection, query, orderBy, onSnapshot,
+      addDoc, updateDoc, deleteDoc, doc, serverTimestamp, getDocs, setDoc, getDoc
+    } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
+
+    // ============================================
+    // ★★★ 請貼上你的 Firebase config ★★★
+    // ============================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyDkZVqDjJmBQx7MAuC_6MQH7wOV8JQ4xMw",
+      authDomain: "punch-c1d38.firebaseapp.com",
+      projectId: "punch-c1d38",
+      storageBucket: "punch-c1d38.firebasestorage.app",
+      messagingSenderId: "959423654098",
+      appId: "1:959423654098:web:d21cc37115e05c1799a50b",
+      measurementId: "G-WDX8SX88DC"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    window.__firebase = {
+      auth: getAuth(app),
+      db: getFirestore(app),
+      signInWithEmailAndPassword,
+      onAuthStateChanged,
+      signOut,
+      collection, query, orderBy, onSnapshot,
+      addDoc, updateDoc, deleteDoc, doc, serverTimestamp, getDocs, setDoc, getDoc
+    };
+    window.dispatchEvent(new Event("firebase-ready"));
+  </script>
+
+  <script type="text/babel" data-type="module" data-presets="react" data-plugins="" data-jsx-runtime="classic">
+    const { useState, useEffect, useMemo } = React;
+    const {
+      LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip,
+      ResponsiveContainer, ReferenceLine, Legend
+    } = Recharts;
+
+    // ============ 等待 Firebase 載入 ============
+    let fb = window.__firebase;
+    if (!fb) {
+      await new Promise((resolve) => {
+        window.addEventListener("firebase-ready", () => {
+          fb = window.__firebase;
+          resolve();
+        }, { once: true });
+      });
+    }
+
+    // ============ 分類設定 ============
+    const INCOME_CATEGORIES = [
+      { id: "pos", label: "POS營收" },
+      { id: "uber", label: "Uber營收" },
+    ];
+
+    const EXPENSE_CATEGORIES = [
+      { id: "material", label: "物料成本", hint: "食材、包材",
+        items: ["食材", "包材", "肉品", "蔬果", "調味料", "飲料", "備品"] },
+      { id: "labor", label: "人事成本", hint: "薪資、勞健保、加班",
+        items: ["薪資", "勞健保", "加班費", "獎金", "員工伙食"] },
+      { id: "bonus", label: "員工獎金分潤", hint: "員工淨利分潤",
+        items: ["員工淨利分潤", "績效獎金"] },
+      { id: "reserve", label: "儲備金", hint: "年終、薪資平穩預備金",
+        items: ["年終預備金", "薪資平穩預備金"] },
+      { id: "energy", label: "能源成本", hint: "水、電、瓦斯",
+        items: ["水費", "電費", "瓦斯費"] },
+      { id: "platform", label: "平台服務成本", hint: "Uber抽成、手續費、網路、電話",
+        items: ["電話費", "網路費", "Uber抽成", "LinePay手續費", "大麥簡訊儲值",
+                "518人力銀行", "104人力銀行", "1111人力銀行", "會計費"] },
+      { id: "maintain", label: "維修/設備成本", hint: "環境維修、設備",
+        items: ["環境維修", "設備維修", "設備採購", "清潔用品"] },
+      { id: "other", label: "其他支出", hint: "運費、雜費、間接特殊支出",
+        items: ["運費", "雜費", "間接支出", "特殊支出"] },
+      { id: "marketing", label: "行銷費用", hint: "各項廣告",
+        items: ["FB廣告", "Google廣告", "傳單", "活動費"] },
+      { id: "fixed", label: "固定支出", hint: "租金、攤提、提繳、總部分攤",
+        items: ["租金", "攤提", "提繳", "總部分攤"] },
+      { id: "tax", label: "稅金", hint: "營業、所得、牌照、燃料",
+        items: ["營業稅", "所得稅", "所得稅預提", "牌照稅", "燃料稅"] },
+    ];
+
+    const CAT_COLOR = {
+      material: "#ea4b11", labor: "#2a2724", bonus: "#f39a6b",
+      reserve: "#8a837b", energy: "#3f8f7a", platform: "#6b5ca5",
+      maintain: "#a5577a", other: "#9c968d", marketing: "#c9483a",
+      fixed: "#4a6f95", tax: "#35485c",
+    };
+
+    // ============ 工具函式 ============
+    const fmt = (n) => new Intl.NumberFormat("zh-TW").format(Math.round(n || 0));
+    const fmtPct = (n) => (n * 100).toFixed(2) + "%";
+    const todayStr = () => {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    };
+    const shiftDate = (s, n) => {
+      const [y, m, d] = s.split("-").map(Number);
+      const dt = new Date(y, m - 1, d + n);
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+    };
+    const WEEKDAY = ["日", "一", "二", "三", "四", "五", "六"];
+    const dateLabel = (s) => {
+      const [y, m, d] = s.split("-").map(Number);
+      return `${m}/${d}（${WEEKDAY[new Date(y, m - 1, d).getDay()]}）`;
+    };
+    const ymOf = (s) => s.substring(0, 7);
+    const yearROC = (ym) => parseInt(ym.substring(0, 4)) - 1911;
+    const monthOf = (ym) => parseInt(ym.substring(5, 7));
+
+    function calcMonth(entries, ym) {
+      const monthEntries = entries.filter((e) => ymOf(e.date) === ym);
+      const income = { pos: 0, uber: 0, total: 0 };
+      const expense = {};
+      EXPENSE_CATEGORIES.forEach((c) => (expense[c.id] = 0));
+      monthEntries.forEach((e) => {
+        if (e.type === "income") {
+          income[e.category] = (income[e.category] || 0) + e.amount;
+          income.total += e.amount;
+        } else {
+          expense[e.category] = (expense[e.category] || 0) + e.amount;
+        }
+      });
+      const totalExpense = Object.values(expense).reduce((a, b) => a + b, 0);
+      const netProfit = income.total - totalExpense;
+      return { income, expense, totalExpense, netProfit, ym };
+    }
+
+    // ============ Firebase 資料層 ============
+    function useShops(uid) {
+      const [shops, setShops] = useState([]);
+      const [loading, setLoading] = useState(true);
+
+      useEffect(() => {
+        if (!uid) { setShops([]); setLoading(false); return; }
+        const q = fb.query(
+          fb.collection(fb.db, "users", uid, "shops"),
+          fb.orderBy("createdAt", "asc")
+        );
+        const unsub = fb.onSnapshot(q, (snap) => {
+          setShops(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+          setLoading(false);
+        }, () => setLoading(false));
+        return () => unsub();
+      }, [uid]);
+
+      return { shops, loading };
+    }
+
+    function useEntries(uid, shopId) {
+      const [entries, setEntries] = useState([]);
+      const [loading, setLoading] = useState(true);
+
+      useEffect(() => {
+        if (!uid || !shopId) { setEntries([]); setLoading(false); return; }
+        const q = fb.query(
+          fb.collection(fb.db, "users", uid, "shops", shopId, "entries"),
+          fb.orderBy("date", "desc")
+        );
+        const unsub = fb.onSnapshot(q, (snap) => {
+          setEntries(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+          setLoading(false);
+        }, () => setLoading(false));
+        return () => unsub();
+      }, [uid, shopId]);
+
+      return { entries, loading };
+    }
+
+    async function createShop(uid, name) {
+      return await fb.addDoc(fb.collection(fb.db, "users", uid, "shops"), {
+        name, createdAt: fb.serverTimestamp(),
+      });
+    }
+    async function renameShop(uid, shopId, newName) {
+      await fb.updateDoc(fb.doc(fb.db, "users", uid, "shops", shopId), { name: newName });
+    }
+    async function updateMonthlyGoal(uid, shopId, goal) {
+      await fb.updateDoc(fb.doc(fb.db, "users", uid, "shops", shopId), { monthlyGoal: goal });
+    }
+    async function updateUberRate(uid, shopId, rate) {
+      await fb.updateDoc(fb.doc(fb.db, "users", uid, "shops", shopId), { uberRate: rate });
+    }
+    async function deleteShop(uid, shopId) {
+      for (const sub of ["entries", "receipts", "recurring"]) {
+        const snap = await fb.getDocs(fb.collection(fb.db, "users", uid, "shops", shopId, sub));
+        await Promise.all(snap.docs.map((d) => fb.deleteDoc(d.ref)));
+      }
+      await fb.deleteDoc(fb.doc(fb.db, "users", uid, "shops", shopId));
+    }
+    async function addEntry(uid, shopId, entry) {
+      return await fb.addDoc(
+        fb.collection(fb.db, "users", uid, "shops", shopId, "entries"),
+        { ...entry, createdAt: fb.serverTimestamp() }
+      );
+    }
+    async function updateEntryFn(uid, shopId, entryId, updates) {
+      await fb.updateDoc(
+        fb.doc(fb.db, "users", uid, "shops", shopId, "entries", entryId),
+        updates
+      );
+    }
+    async function removeEntry(uid, shopId, entryId) {
+      await fb.deleteDoc(fb.doc(fb.db, "users", uid, "shops", shopId, "entries", entryId));
+    }
+
+    // ============ 固定支出（每月自動記帳） ============
+    const pad2 = (n) => String(n).padStart(2, "0");
+    const daysInMonth = (y, m) => new Date(y, m, 0).getDate();
+    const nextYm = (ym) => { let [y, m] = ym.split("-").map(Number); m++; if (m > 12) { m = 1; y++; } return `${y}-${pad2(m)}`; };
+    const prevYm = (ym) => { let [y, m] = ym.split("-").map(Number); m--; if (m < 1) { m = 12; y--; } return `${y}-${pad2(m)}`; };
+
+    function useRecurring(uid, shopId) {
+      const [items, setItems] = useState([]);
+      const [loaded, setLoaded] = useState(false);
+      useEffect(() => {
+        setItems([]); setLoaded(false);
+        if (!uid || !shopId) return;
+        const unsub = fb.onSnapshot(
+          fb.collection(fb.db, "users", uid, "shops", shopId, "recurring"),
+          (snap) => {
+            const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+            list.sort((a, b) => (a.day - b.day) || String(a.note).localeCompare(String(b.note)));
+            setItems(list); setLoaded(true);
+          },
+          () => setLoaded(true)
+        );
+        return () => unsub();
+      }, [uid, shopId]);
+      return { items, loaded };
+    }
+    async function addRecurring(uid, shopId, r) {
+      return await fb.addDoc(fb.collection(fb.db, "users", uid, "shops", shopId, "recurring"),
+        { ...r, active: true, createdAt: fb.serverTimestamp() });
+    }
+    async function updateRecurring(uid, shopId, id, updates) {
+      await fb.updateDoc(fb.doc(fb.db, "users", uid, "shops", shopId, "recurring", id), updates);
+    }
+    async function removeRecurring(uid, shopId, id) {
+      await fb.deleteDoc(fb.doc(fb.db, "users", uid, "shops", shopId, "recurring", id));
+    }
+    // 打開系統時補記到期的固定支出；用固定 id 寫入，多台手機同時打開也不會重複
+    async function runRecurring(uid, shopId, items) {
+      const today = todayStr(), cur = ymOf(today), d = parseInt(today.slice(8, 10));
+      const made = [];
+      for (const r of items) {
+        if (!r.active || !r.lastYm || !r.amount) continue;
+        let ym = nextYm(r.lastYm), last = null, guard = 0;
+        while (ym <= cur && guard++ < 12) {
+          if (ym === cur && d < r.day) break;
+          const [y, m] = ym.split("-").map(Number);
+          const date = `${ym}-${pad2(Math.min(r.day, daysInMonth(y, m)))}`;
+          await fb.setDoc(fb.doc(fb.db, "users", uid, "shops", shopId, "entries", `rec_${r.id}_${ym}`), {
+            date, type: "expense", category: r.category, amount: r.amount,
+            note: r.note || "", recur: true, recurId: r.id, createdAt: fb.serverTimestamp(),
+          });
+          made.push({ ...r, date });
+          last = ym; ym = nextYm(ym);
+        }
+        if (last) await updateRecurring(uid, shopId, r.id, { lastYm: last });
+      }
+      return made;
+    }
+
+    // ============ 單據照片（手機端壓縮後存進資料庫） ============
+    const RECEIPT_MONTHLY_LIMIT = 50;
+    async function compressImage(file) {
+      let src;
+      try { src = await createImageBitmap(file, { imageOrientation: "from-image" }); }
+      catch (e) {
+        src = await new Promise((res, rej) => {
+          const img = new Image();
+          img.onload = () => res(img); img.onerror = () => rej(new Error("讀不到這張照片"));
+          img.src = URL.createObjectURL(file);
+        });
+      }
+      const W = src.width, H = src.height;
+      for (const [max, q] of [[1200, 0.6], [1000, 0.5], [800, 0.45]]) {
+        const k = Math.min(1, max / Math.max(W, H));
+        const w = Math.round(W * k), h = Math.round(H * k);
+        const c = document.createElement("canvas"); c.width = w; c.height = h;
+        const ctx = c.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, w, h); ctx.drawImage(src, 0, 0, w, h);
+        const data = c.toDataURL("image/jpeg", q);
+        if (data.length < 400000) {
+          return { data, w, h, kb: Math.round(data.length * 0.75 / 1024), origKb: Math.round(file.size / 1024) };
+        }
+      }
+      throw new Error("照片太大，請換一張");
+    }
+    async function addReceipt(uid, shopId, ph, ym) {
+      return await fb.addDoc(fb.collection(fb.db, "users", uid, "shops", shopId, "receipts"),
+        { data: ph.data, w: ph.w, h: ph.h, kb: ph.kb, ym, createdAt: fb.serverTimestamp() });
+    }
+    async function removeReceipt(uid, shopId, id) {
+      if (!id) return;
+      try { await fb.deleteDoc(fb.doc(fb.db, "users", uid, "shops", shopId, "receipts", id)); } catch (e) {}
+    }
+
+    function ReceiptViewer({ uid, shopId, receiptId, title, onClose }) {
+      const [rc, setRc] = useState(null);
+      const [err, setErr] = useState("");
+      useEffect(() => {
+        let alive = true;
+        fb.getDoc(fb.doc(fb.db, "users", uid, "shops", shopId, "receipts", receiptId))
+          .then((snap) => { if (!alive) return; if (snap.exists()) setRc(snap.data()); else setErr("找不到這張單據"); })
+          .catch(() => alive && setErr("單據載入失敗，請稍後再試"));
+        return () => { alive = false; };
+      }, [uid, shopId, receiptId]);
+      return (
+        <div style={{...S.modalBack, background: "rgba(20,18,16,0.85)", zIndex: 200}} onClick={onClose}>
+          <div style={{width: "100%", maxWidth: 440, display: "flex", flexDirection: "column", alignItems: "center", gap: 10}}
+            onClick={(e) => e.stopPropagation()}>
+            {title && <div style={{color: "#fff", fontSize: 14, fontWeight: 600, textAlign: "center"}}>{title}</div>}
+            {rc ? <img src={rc.data} alt="單據" style={{maxWidth: "100%", maxHeight: "72vh", borderRadius: 8, background: "#fff"}} />
+              : <div style={{color: "#fff", padding: 40}}>{err || "載入中…"}</div>}
+            <button onClick={onClose} style={{border: "1px solid rgba(255,255,255,0.5)", color: "#fff", borderRadius: 8, padding: "10px 24px", fontSize: 14}}>關閉</button>
+          </div>
+        </div>
+      );
+    }
+    const ReceiptBtn = ({ onClick }) => (
+      <button onClick={onClick} style={{fontSize: 11, padding: "2px 8px", borderRadius: 10, background: "#fdeee7", color: "#ea4b11", fontWeight: 700, flexShrink: 0}}>單據</button>
+    );
+
+    function RecurringSheet({ user, shopId, items, monthPhotos, onAddNew, onClose, onConfirmAction }) {
+      const active = items.filter((r) => r.active);
+      const total = active.reduce((a, r) => a + (r.amount || 0), 0);
+      const toggle = async (r) => {
+        if (r.active) { await updateRecurring(user.uid, shopId, r.id, { active: false }); return; }
+        const today = todayStr(), cur = ymOf(today), d = parseInt(today.slice(8, 10));
+        // 重新啟用：不補記暫停期間，從下一次到期日開始
+        await updateRecurring(user.uid, shopId, r.id, { active: true, lastYm: d >= r.day ? cur : prevYm(cur) });
+      };
+      const del = (r) => onConfirmAction({
+        title: "刪除這個固定支出?",
+        message: `${r.note || "固定支出"} · 每月 ${r.day} 號 · ${fmt(r.amount)}\n只會刪掉設定，已經記過的明細不會被刪。`,
+        danger: true,
+        onConfirm: async () => { await removeRecurring(user.uid, shopId, r.id); onConfirmAction(null); },
+      });
+      return (
+        <div style={S.modalBack} onClick={onClose}>
+          <div style={{...S.modal, maxWidth: 420, maxHeight: "85vh", display: "flex", flexDirection: "column"}} onClick={(e) => e.stopPropagation()}>
+            <div style={{display: "flex", alignItems: "center", justifyContent: "space-between"}}>
+              <div style={{...S.modalTitle, marginBottom: 0}}>固定支出</div>
+              <button onClick={onClose} style={{color: "#7a736b"}}>{I.x}</button>
+            </div>
+            <div style={{fontSize: 12, color: "#7a736b", margin: "4px 0 10px"}}>每月到了設定的日期，打開系統時會自動幫你記一筆。</div>
+            <div style={{display: "flex", justifyContent: "space-between", alignItems: "center", background: "#2a2724", color: "#fff", borderRadius: 8, padding: "10px 14px", marginBottom: 10}}>
+              <span style={{fontSize: 13}}>每月固定支出合計</span>
+              <span style={{fontSize: 18, fontWeight: 700, color: "#ffb38f"}}>{fmt(total)}</span>
+            </div>
+            <div style={{overflow: "auto", flex: 1}}>
+              {items.length === 0 && <div style={{...S.emptyHint, marginBottom: 8}}>還沒有固定支出</div>}
+              {items.map((r) => {
+                const cat = EXPENSE_CATEGORIES.find((c) => c.id === r.category);
+                return (
+                  <div key={r.id} style={{...S.entryRow, marginBottom: 6, opacity: r.active ? 1 : 0.5, gap: 8}}>
+                    <div style={{flex: 1, minWidth: 0}}>
+                      <div style={{fontSize: 14, fontWeight: 600}}>{r.note || cat?.label}</div>
+                      <div style={{fontSize: 11.5, color: "#7a736b"}}>{cat?.label}・每月 {r.day} 號{r.active ? "" : "・已暫停"}</div>
+                    </div>
+                    <div style={{fontWeight: 700, fontSize: 14}}>{fmt(r.amount)}</div>
+                    <button onClick={() => toggle(r)} aria-label={r.active ? "暫停" : "啟用"}
+                      style={{width: 42, height: 24, borderRadius: 12, background: r.active ? "#ea4b11" : "#dcd6cc", position: "relative", flexShrink: 0}}>
+                      <span style={{position: "absolute", top: 3, left: r.active ? 21 : 3, width: 18, height: 18, borderRadius: "50%", background: "#fff", transition: "left .15s"}} />
+                    </button>
+                    <button onClick={() => del(r)} style={{...S.iconBtn, color: "#c62a1e"}}>{I.trash}</button>
+                  </div>
+                );
+              })}
+            </div>
+            <button onClick={onAddNew} style={{...S.btnSecondary, flex: "none", marginTop: 8, color: "#ea4b11", borderColor: "#ea4b11", borderStyle: "dashed", fontWeight: 600}}>＋ 新增固定支出</button>
+            <div style={{fontSize: 11.5, color: "#7a736b", marginTop: 10, lineHeight: 1.6}}>
+              開關關掉＝暫停，之後打開會從下一次到期日開始記，不會補記暫停期間。刪除只刪設定，已記過的明細會保留。
+            </div>
+            <div style={{fontSize: 12, marginTop: 10, padding: "8px 10px", background: "#fff", border: "1px solid #e6e1d9", borderRadius: 6}}>
+              本月單據照片 {monthPhotos} / {RECEIPT_MONTHLY_LIMIT} 張
+              <div style={{height: 6, background: "#e6e1d9", borderRadius: 3, marginTop: 5, overflow: "hidden"}}>
+                <div style={{height: "100%", width: `${Math.min(100, monthPhotos / RECEIPT_MONTHLY_LIMIT * 100)}%`, background: "#ea4b11"}} />
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ============ Lucide 風格 SVG 圖示 ============
+    const Icon = ({ d, size = 20 }) => (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" dangerouslySetInnerHTML={{__html: d}} />
+    );
+    const I = {
+      plus: <Icon d='<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>' />,
+      trending: <Icon d='<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>' />,
+      activity: <Icon d='<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>' />,
+      history: <Icon d='<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><polyline points="3 3 3 8 8 8"/><path d="M12 7v5l4 2"/>' />,
+      trash: <Icon d='<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>' />,
+      edit: <Icon d='<path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4z"/>' />,
+      calendar: <Icon d='<rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>' />,
+      store: <Icon d='<path d="M3 9l1-5h16l1 5"/><path d="M5 9v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9"/><path d="M9 22V12h6v10"/>' />,
+      check: <Icon d='<polyline points="20 6 9 17 4 12"/>' />,
+      left: <Icon d='<polyline points="15 18 9 12 15 6"/>' />,
+      right: <Icon d='<polyline points="9 18 15 12 9 6"/>' />,
+      download: <Icon d='<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>' />,
+      x: <Icon d='<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>' />,
+      logout: <Icon d='<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>' />,
+      chevDown: <Icon d='<polyline points="6 9 12 15 18 9"/>' />,
+      settings: <Icon d='<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>' />,
+      alert: <Icon d='<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>' />,
+    };
+
+    // ============ 樣式 ============
+    const S = {
+      app: { minHeight: "100vh", background: "linear-gradient(180deg, #f6f4f0 0%, #efece6 100%)", color: "#2a2724", paddingBottom: 80, maxWidth: 480, margin: "0 auto", position: "relative" },
+      loading: { minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background: "#f6f4f0" },
+      spinner: { width: 32, height: 32, border: "3px solid #e6e1d9", borderTopColor: "#ea4b11", borderRadius: "50%", animation: "spin 0.8s linear infinite" },
+      header: { padding: "16px 20px 14px", borderBottom: "1px solid #2a2724", color: "#ffffff", background: "rgba(42, 39, 36, 0.97)", backdropFilter: "blur(8px)", position: "sticky", top: 0, zIndex: 10, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 },
+      brand: { display: "flex", alignItems: "center", gap: 8 },
+      brandText: { fontSize: 17, fontWeight: 700, fontFamily: "var(--font-display)", letterSpacing: 1 },
+      headerSub: { fontSize: 11, color: "#b8b1a8", marginTop: 2, letterSpacing: 1 },
+      shopBtn: { display: "flex", alignItems: "center", gap: 4, padding: "6px 10px", background: "transparent", border: "1px solid #5a544e", borderRadius: 6, fontSize: 13, color: "#ffffff", maxWidth: 160 },
+      main: { padding: "16px" },
+      tabContent: { display: "flex", flexDirection: "column", gap: 16, animation: "fadeIn 0.2s ease" },
+      section: { display: "flex", flexDirection: "column", gap: 6 },
+      label: { fontSize: 11, color: "#7a736b", fontWeight: 600, letterSpacing: 1 },
+      input: { padding: "10px 12px", fontSize: 14, border: "1px solid #dcd6cc", borderRadius: 6, background: "#ffffff", outline: "none", color: "#2a2724" },
+      typeToggle: { display: "flex", gap: 4, padding: 4, background: "#ebe7e0", borderRadius: 8 },
+      typeBtn: { flex: 1, padding: "10px", borderRadius: 6, background: "transparent", fontSize: 14, fontWeight: 600, color: "#7a736b", transition: "all 0.15s" },
+      typeBtnActiveExp: { background: "#c62a1e", color: "#ffffff", boxShadow: "0 1px 3px rgba(198,42,30,0.3)" },
+      typeBtnActiveInc: { background: "#1f8a5a", color: "#ffffff", boxShadow: "0 1px 3px rgba(31,138,90,0.3)" },
+      catGrid: { display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 6 },
+      catBtn: { padding: "10px", background: "#ffffff", border: "1px solid #dcd6cc", borderRadius: 6, textAlign: "left", color: "#2a2724", transition: "all 0.15s" },
+      catBtnActiveExp: { background: "#fdeee7", borderColor: "#ea4b11", boxShadow: "0 1px 3px rgba(234,75,17,0.2)" },
+      catBtnActiveInc: { background: "#e6f3ec", borderColor: "#1f8a5a", boxShadow: "0 1px 3px rgba(31,138,90,0.2)", fontSize: 14, fontWeight: 600, padding: "12px 10px", textAlign: "center" },
+      catHint: { fontSize: 10, color: "#8a837b", marginTop: 2, lineHeight: 1.3 },
+      amountWrap: { display: "flex", alignItems: "center", border: "1px solid #dcd6cc", borderRadius: 6, background: "#ffffff", paddingLeft: 12 },
+      currency: { fontSize: 14, color: "#7a736b", marginRight: 4, fontFamily: "var(--font-display)" },
+      amountInput: { flex: 1, padding: "12px", fontSize: 22, fontWeight: 700, border: "none", background: "transparent", outline: "none", color: "#2a2724", fontFamily: "var(--font-display)" },
+      submitBtn: { padding: "14px", borderRadius: 8, color: "#ffffff", fontSize: 15, fontWeight: 600, letterSpacing: 1, boxShadow: "0 2px 6px rgba(0,0,0,0.1)", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 },
+      editingBanner: { display: "flex", alignItems: "center", gap: 6, padding: "8px 12px", background: "#fdf1ea", border: "1px solid #f0a27f", borderRadius: 6, fontSize: 12, color: "#ea4b11" },
+      editingCancel: { marginLeft: "auto", color: "#ea4b11", fontSize: 12, textDecoration: "underline" },
+      dayTotal: { padding: "14px 16px", background: "#ffffff", border: "1px solid #e6e1d9", borderRadius: 8 },
+      totalLabel: { fontSize: 10, color: "#7a736b", letterSpacing: 1 },
+      totalValue: { fontSize: 17, fontWeight: 700, fontFamily: "var(--font-display)", marginTop: 2 },
+      entryRow: { display: "flex", alignItems: "center", padding: "8px 10px", background: "#ffffff", border: "1px solid #e6e1d9", borderRadius: 6, gap: 4 },
+      iconBtn: { padding: 4, color: "#7a736b", display: "flex", alignItems: "center", justifyContent: "center" },
+      monthNav: { display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 0" },
+      monthTitle: { textAlign: "center" },
+      navBtn: { background: "#ffffff", border: "1px solid #dcd6cc", borderRadius: 6, padding: 8, display: "flex", alignItems: "center", justifyContent: "center", color: "#3d3833" },
+      profitCard: { padding: "20px", borderRadius: 12, boxShadow: "0 2px 8px rgba(0,0,0,0.06)" },
+      reportTable: { background: "#ffffff", border: "2px solid #2a2724", borderRadius: 4, overflow: "hidden" },
+      reportHead: { display: "flex", padding: "8px 10px", background: "#fdf1ea", borderBottom: "2px solid #2a2724", fontSize: 12, fontWeight: 700, letterSpacing: 1, gap: 4 },
+      reportRow: { display: "flex", padding: "8px 10px", borderBottom: "1px solid #e6e1d9", fontSize: 13, alignItems: "center", gap: 4 },
+      subBox: { background: "#ffffff", border: "1px solid #e6e1d9", borderRadius: 8, padding: "12px 14px" },
+      subBoxTitle: { fontSize: 11, color: "#7a736b", letterSpacing: 2, marginBottom: 8, fontWeight: 600 },
+      subRow: { display: "flex", justifyContent: "space-between", alignItems: "center", padding: "4px 0", fontSize: 13 },
+      exportBtn: { padding: "12px", border: "1px solid #dcd6cc", borderRadius: 8, background: "#ffffff", color: "#3d3833", fontSize: 13, fontWeight: 600, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 },
+      rangeRow: { display: "flex", gap: 4, padding: 4, background: "#ebe7e0", borderRadius: 8 },
+      itemChips: { display: "flex", flexWrap: "wrap", gap: 4, marginBottom: 6 },
+      chip: { padding: "5px 10px", background: "#ffffff", border: "1px solid #dcd6cc", borderRadius: 14, fontSize: 12, color: "#3d3833", whiteSpace: "nowrap" },
+      chipActive: { background: "#fdeee7", borderColor: "#ea4b11", color: "#2a2724", fontWeight: 600 },
+      monthGlance: { background: "linear-gradient(135deg, #faf8f5 0%, #f3efe9 100%)", border: "1px solid #dcd6cc", borderRadius: 10, padding: "12px 14px", boxShadow: "0 1px 3px rgba(0,0,0,0.04)" },
+      glanceHead: { display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 },
+      glanceGrid: { display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 4 },
+      glanceCell: { textAlign: "center" },
+      glanceLabel: { fontSize: 10, color: "#7a736b", letterSpacing: 1, marginBottom: 2 },
+      glanceValue: { fontSize: 17, fontWeight: 700, fontFamily: "var(--font-display)", letterSpacing: -0.5 },
+      goalBtn: { padding: "6px 12px", background: "#ffffff", border: "1px solid #dcd6cc", borderRadius: 14, fontSize: 11, color: "#3d3833", whiteSpace: "nowrap", fontWeight: 600 },
+      goalProgress: { padding: "12px 14px", borderRadius: 10, border: "1px solid #dcd6cc", boxShadow: "0 1px 3px rgba(0,0,0,0.04)" },
+      rangeBtn: { flex: 1, padding: "8px", borderRadius: 6, background: "transparent", fontSize: 13, color: "#7a736b", fontWeight: 500 },
+      rangeBtnActive: { background: "#2a2724", color: "#ffffff", fontWeight: 600 },
+      statsGrid: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 },
+      statCard: { padding: "14px 16px", background: "#ffffff", border: "1px solid #e6e1d9", borderRadius: 8 },
+      statLabel: { fontSize: 10, color: "#7a736b", letterSpacing: 1, fontWeight: 600 },
+      statValue: { fontSize: 22, fontWeight: 800, fontFamily: "var(--font-display)", marginTop: 4, letterSpacing: -0.5 },
+      statChange: { fontSize: 12, fontWeight: 600, marginTop: 4 },
+      chartCard: { background: "#ffffff", border: "1px solid #e6e1d9", borderRadius: 8, padding: "12px 8px 8px 8px" },
+      emptyHint: { padding: "24px", textAlign: "center", color: "#7a736b", fontSize: 13, background: "#ffffff", border: "1px dashed #dcd6cc", borderRadius: 8 },
+      historyCard: { background: "#ffffff", border: "1px solid #e6e1d9", borderRadius: 8, padding: "14px 16px" },
+      historyStats: { display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8, marginTop: 12, paddingTop: 12, borderTop: "1px dashed #e6e1d9" },
+      histLabel: { fontSize: 10, color: "#7a736b", letterSpacing: 1 },
+      histValue: { fontSize: 14, fontWeight: 600, marginTop: 2 },
+      tabbar: { position: "fixed", bottom: 0, left: "50%", transform: "translateX(-50%)", width: "100%", maxWidth: 480, display: "flex", background: "rgba(255, 255, 255, 0.96)", backdropFilter: "blur(12px)", borderTop: "1px solid #e6e1d9", paddingBottom: "env(safe-area-inset-bottom)", zIndex: 20 },
+      tabBtn: { flex: 1, padding: "10px 0 12px", display: "flex", flexDirection: "column", alignItems: "center", color: "#3d3833" },
+      tabBtnActive: { color: "#2a2724" },
+      // 彈窗
+      modalBack: { position: "fixed", inset: 0, background: "rgba(42, 39, 36, 0.45)", backdropFilter: "blur(4px)", zIndex: 100, display: "flex", alignItems: "center", justifyContent: "center", padding: 20, animation: "fadeIn 0.15s ease" },
+      modal: { background: "#f6f4f0", border: "1px solid #dcd6cc", borderRadius: 12, padding: 20, width: "100%", maxWidth: 360, boxShadow: "0 8px 24px rgba(0,0,0,0.15)", animation: "slideUp 0.2s ease" },
+      modalTitle: { fontSize: 16, fontWeight: 700, fontFamily: "var(--font-display)", marginBottom: 12 },
+      modalActions: { display: "flex", gap: 8, marginTop: 16 },
+      btnPrimary: { flex: 1, padding: "10px", background: "#2a2724", color: "#ffffff", borderRadius: 6, fontSize: 14, fontWeight: 600 },
+      btnDanger: { flex: 1, padding: "10px", background: "#c62a1e", color: "#ffffff", borderRadius: 6, fontSize: 14, fontWeight: 600 },
+      btnSecondary: { flex: 1, padding: "10px", background: "transparent", color: "#3d3833", border: "1px solid #dcd6cc", borderRadius: 6, fontSize: 14 },
+      // 登入頁
+      authPage: { minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: 24, background: "linear-gradient(180deg, #f6f4f0 0%, #efece6 100%)" },
+      authBox: { width: "100%", maxWidth: 360, background: "#ffffff", border: "1px solid #e6e1d9", borderRadius: 12, padding: 28, boxShadow: "0 4px 16px rgba(0,0,0,0.06)" },
+      authTitle: { fontSize: 22, fontWeight: 700, fontFamily: "var(--font-display)", textAlign: "center", marginBottom: 4, letterSpacing: 2 },
+      authSubtitle: { fontSize: 12, color: "#7a736b", textAlign: "center", marginBottom: 24, letterSpacing: 1 },
+      authToggle: { textAlign: "center", marginTop: 16, fontSize: 13, color: "#7a736b" },
+      authToggleLink: { color: "#ea4b11", textDecoration: "underline", marginLeft: 4 },
+      authError: { padding: "8px 12px", background: "#fdecea", border: "1px solid #e6a39a", borderRadius: 6, fontSize: 12, color: "#8f1d14", marginBottom: 12 },
+      // 店舖管理
+      shopMenu: { background: "#ffffff", border: "1px solid #e6e1d9", borderRadius: 8, padding: 8, marginBottom: 8 },
+      shopRow: { display: "flex", alignItems: "center", padding: "10px 12px", borderRadius: 6, gap: 8 },
+      shopRowActive: { background: "#fdeee7" },
+    };
+
+    // ============ 確認彈窗 ============
+    function ConfirmModal({ title, message, onConfirm, onCancel, danger }) {
+      return (
+        <div style={S.modalBack} onClick={onCancel}>
+          <div style={S.modal} onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
+              {danger && <div style={{ color: "#c62a1e" }}>{I.alert}</div>}
+              <div style={S.modalTitle}>{title}</div>
+            </div>
+            <div style={{ fontSize: 14, color: "#3d3833", lineHeight: 1.6 }}>{message}</div>
+            <div style={S.modalActions}>
+              <button onClick={onCancel} style={S.btnSecondary}>取消</button>
+              <button onClick={onConfirm} style={danger ? S.btnDanger : S.btnPrimary}>確定</button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function PromptModal({ title, defaultValue, placeholder, onConfirm, onCancel }) {
+      const [value, setValue] = useState(defaultValue || "");
+      return (
+        <div style={S.modalBack} onClick={onCancel}>
+          <div style={S.modal} onClick={(e) => e.stopPropagation()}>
+            <div style={S.modalTitle}>{title}</div>
+            <input autoFocus value={value} onChange={(e) => setValue(e.target.value)}
+              placeholder={placeholder} style={{...S.input, width: "100%", marginTop: 4}} />
+            <div style={S.modalActions}>
+              <button onClick={onCancel} style={S.btnSecondary}>取消</button>
+              <button onClick={() => value.trim() && onConfirm(value.trim())} style={S.btnPrimary}>確定</button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ============ 登入頁 ============
+    function AuthPage() {
+      // 只開放登入；帳號一律由管理者在 Firebase 後台建立
+      const [email, setEmail] = useState("");
+      const [password, setPassword] = useState("");
+      const [error, setError] = useState("");
+      const [submitting, setSubmitting] = useState(false);
+
+      const handleSubmit = async () => {
+        if (!email || !password) return;
+        setSubmitting(true);
+        setError("");
+        try {
+          await fb.signInWithEmailAndPassword(fb.auth, email, password);
+        } catch (err) {
+          const msg = err.code === "auth/invalid-credential" ? "帳號或密碼錯誤"
+            : err.code === "auth/invalid-email" ? "Email 格式錯誤"
+            : err.code === "auth/user-disabled" ? "此帳號已停用，請聯繫管理者"
+            : err.code === "auth/too-many-requests" ? "嘗試次數過多，請稍後再試"
+            : err.code === "auth/configuration-not-found" ? "Firebase 尚未設定 Authentication"
+            : "登入失敗：" + (err.message || err.code);
+          setError(msg);
+        } finally {
+          setSubmitting(false);
+        }
+      };
+
+      return (
+        <div style={S.authPage}>
+          <div style={S.authBox}>
+            <div style={S.authTitle}>店舖記帳</div>
+            <div style={S.authSubtitle}>登入帳號</div>
+
+            {error && <div style={S.authError}>{error}</div>}
+
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              <input type="email" value={email} onChange={(e) => setEmail(e.target.value)}
+                placeholder="Email" style={S.input} autoComplete="email" />
+              <input type="password" value={password} onChange={(e) => setPassword(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
+                placeholder="密碼" style={S.input} autoComplete="current-password" />
+              <button onClick={handleSubmit} disabled={submitting || !email || !password}
+                style={{...S.submitBtn, background: "#2a2724", marginTop: 6, opacity: (submitting || !email || !password) ? 0.5 : 1}}>
+                {submitting ? "登入中…" : "登入"}
+              </button>
+            </div>
+
+            <div style={S.authToggle}>帳號由管理者開通，如需使用請聯繫管理者</div>
+          </div>
+        </div>
+      );
+    }
+
+    // ============ 主元件 ============
+    function App() {
+      const [user, setUser] = useState(null);
+      const [authChecked, setAuthChecked] = useState(false);
+
+      useEffect(() => {
+        const unsub = fb.onAuthStateChanged(fb.auth, (u) => {
+          setUser(u);
+          setAuthChecked(true);
+        });
+        return () => unsub();
+      }, []);
+
+      if (!authChecked) {
+        return (
+          <div style={S.loading}>
+            <div style={S.spinner} />
+            <p style={{ marginTop: 16, color: "#7a736b" }}>載入中…</p>
+          </div>
+        );
+      }
+
+      if (!user) return <AuthPage />;
+      return <MainApp user={user} />;
+    }
+
+    function MainApp({ user }) {
+      const { shops, loading: shopsLoading } = useShops(user.uid);
+      const [activeShopId, setActiveShopId] = useState(null);
+      const [tab, setTab] = useState("input");
+      const [showShopMenu, setShowShopMenu] = useState(false);
+      const [confirmAction, setConfirmAction] = useState(null);
+      const [promptAction, setPromptAction] = useState(null);
+
+      // 自動選擇第一間店；若沒有店就提示建立
+      useEffect(() => {
+        if (!shopsLoading && shops.length > 0 && !activeShopId) {
+          setActiveShopId(shops[0].id);
+        }
+        if (!shopsLoading && shops.length === 0) {
+          setActiveShopId(null);
+        }
+      }, [shops, shopsLoading, activeShopId]);
+
+      // 確保 activeShopId 仍有效
+      useEffect(() => {
+        if (activeShopId && shops.length > 0 && !shops.find(s => s.id === activeShopId)) {
+          setActiveShopId(shops[0].id);
+        }
+      }, [shops, activeShopId]);
+
+      const activeShop = shops.find((s) => s.id === activeShopId);
+      const { items: recurItems, loaded: recurLoaded } = useRecurring(user.uid, activeShopId);
+      const [recurNotice, setRecurNotice] = useState(null);
+      const recurRan = React.useRef({});
+      useEffect(() => {
+        if (!activeShopId || !recurLoaded || recurRan.current[activeShopId]) return;
+        recurRan.current[activeShopId] = true;
+        runRecurring(user.uid, activeShopId, recurItems)
+          .then((made) => { if (made.length) setRecurNotice({ shopId: activeShopId, made }); })
+          .catch((e) => console.warn("固定支出自動記帳失敗", e));
+      }, [activeShopId, recurLoaded, recurItems, user.uid]);
+
+      const handleCreateShop = () => {
+        setPromptAction({
+          title: "建立新店舖",
+          placeholder: "店舖名稱",
+          onConfirm: async (name) => {
+            const ref = await createShop(user.uid, name);
+            setActiveShopId(ref.id);
+            setPromptAction(null);
+            setShowShopMenu(false);
+          },
+        });
+      };
+
+      const handleRenameShop = (shop) => {
+        setPromptAction({
+          title: "重新命名店舖",
+          defaultValue: shop.name,
+          placeholder: "店舖名稱",
+          onConfirm: async (name) => {
+            await renameShop(user.uid, shop.id, name);
+            setPromptAction(null);
+          },
+        });
+      };
+
+      const handleDeleteShop = (shop) => {
+        setConfirmAction({
+          title: "刪除店舖",
+          message: `確定要刪除「${shop.name}」嗎？這個店舖的所有記帳資料也會一併刪除，無法復原。`,
+          danger: true,
+          onConfirm: async () => {
+            await deleteShop(user.uid, shop.id);
+            setConfirmAction(null);
+          },
+        });
+      };
+
+      const handleLogout = () => {
+        setConfirmAction({
+          title: "登出",
+          message: "確定要登出嗎？",
+          onConfirm: async () => {
+            await fb.signOut(fb.auth);
+            setConfirmAction(null);
+          },
+        });
+      };
+
+      if (shopsLoading) {
+        return (
+          <div style={S.loading}>
+            <div style={S.spinner} />
+            <p style={{ marginTop: 16, color: "#7a736b" }}>載入中…</p>
+          </div>
+        );
+      }
+
+      // 沒有任何店舖：強制顯示建立店舖畫面
+      if (shops.length === 0) {
+        return (
+          <div style={S.app}>
+            <header style={S.header}>
+              <div style={S.brand}>
+                <span style={{color: "#ea4b11"}}>{I.store}</span>
+                <span style={S.brandText}>店舖記帳・測試版</span>
+              </div>
+              <button onClick={handleLogout} style={{...S.iconBtn, padding: 6, color: "#b8b1a8"}}>{I.logout}</button>
+            </header>
+            <main style={{...S.main, paddingTop: 40}}>
+              <div style={{textAlign: "center", marginBottom: 24}}>
+                <div style={{fontSize: 16, fontWeight: 600, fontFamily: "var(--font-display)", marginBottom: 6}}>歡迎使用</div>
+                <div style={{fontSize: 13, color: "#7a736b"}}>請先建立你的第一間店舖</div>
+              </div>
+              <button onClick={handleCreateShop} style={{...S.submitBtn, background: "#2a2724"}}>
+                + 建立店舖
+              </button>
+            </main>
+            {promptAction && <PromptModal {...promptAction} onCancel={() => setPromptAction(null)} />}
+          </div>
+        );
+      }
+
+      return (
+        <div style={S.app}>
+          <header style={S.header}>
+            <div style={S.brand}>
+              <span style={{color: "#ea4b11"}}>{I.store}</span>
+              <span style={S.brandText}>店舖記帳・測試版</span>
+            </div>
+            <div style={{display: "flex", alignItems: "center", gap: 6}}>
+              <button onClick={() => setShowShopMenu(true)} style={S.shopBtn}>
+                <span style={{
+                  whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
+                  maxWidth: 100, fontWeight: 600,
+                }}>
+                  {activeShop?.name || "選店舖"}
+                </span>
+                <span style={{color: "#b8b1a8"}}>{I.chevDown}</span>
+              </button>
+            </div>
+          </header>
+
+          <main style={S.main}>
+            {tab === "input" && activeShopId && (
+              <InputTab user={user} shopId={activeShopId} shop={activeShop}
+                onConfirmAction={setConfirmAction}
+                recurItems={recurItems}
+                recurNotice={recurNotice && recurNotice.shopId === activeShopId ? recurNotice : null}
+                onDismissNotice={() => setRecurNotice(null)} />
+            )}
+            {tab === "report" && activeShopId && (
+              <ReportTab user={user} shopId={activeShopId} shopName={activeShop?.name} />
+            )}
+            {tab === "trend" && activeShopId && (
+              <TrendTab user={user} shopId={activeShopId} shop={activeShop} />
+            )}
+            {tab === "history" && activeShopId && (
+              <HistoryTab user={user} shopId={activeShopId} />
+            )}
+          </main>
+
+          <nav style={S.tabbar}>
+            <TabBtn active={tab === "input"} onClick={() => setTab("input")} icon={I.plus} label="記帳" />
+            <TabBtn active={tab === "report"} onClick={() => setTab("report")} icon={I.trending} label="損益表" />
+            <TabBtn active={tab === "trend"} onClick={() => setTab("trend")} icon={I.activity} label="走勢" />
+            <TabBtn active={tab === "history"} onClick={() => setTab("history")} icon={I.history} label="歷史" />
+          </nav>
+
+          {/* 店舖選單彈窗 */}
+          {showShopMenu && (
+            <div style={S.modalBack} onClick={() => setShowShopMenu(false)}>
+              <div style={{...S.modal, maxWidth: 380}} onClick={(e) => e.stopPropagation()}>
+                <div style={{display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12}}>
+                  <div style={S.modalTitle}>店舖管理</div>
+                  <button onClick={() => setShowShopMenu(false)} style={{color: "#7a736b"}}>{I.x}</button>
+                </div>
+                <div style={{display: "flex", flexDirection: "column", gap: 4}}>
+                  {shops.map((shop) => (
+                    <div key={shop.id}
+                      style={{
+                        ...S.shopRow,
+                        ...(shop.id === activeShopId ? S.shopRowActive : {}),
+                      }}>
+                      <button onClick={() => { setActiveShopId(shop.id); setShowShopMenu(false); }}
+                        style={{flex: 1, textAlign: "left", fontSize: 14, fontWeight: shop.id === activeShopId ? 600 : 400}}>
+                        {shop.name}
+                        {shop.id === activeShopId && <span style={{marginLeft: 8, color: "#1f8a5a"}}>✓</span>}
+                      </button>
+                      <button onClick={() => handleRenameShop(shop)} style={S.iconBtn}>{I.edit}</button>
+                      {shops.length > 1 && (
+                        <button onClick={() => handleDeleteShop(shop)} style={{...S.iconBtn, color: "#c62a1e"}}>{I.trash}</button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+                <div style={{display: "flex", flexDirection: "column", gap: 8, marginTop: 12, paddingTop: 12, borderTop: "1px solid #e6e1d9"}}>
+                  <button onClick={handleCreateShop}
+                    style={{...S.btnSecondary, padding: "10px"}}>+ 新增店舖</button>
+                  <button onClick={handleLogout}
+                    style={{...S.btnSecondary, padding: "10px", color: "#c62a1e", borderColor: "#e6a39a"}}>
+                    登出 ({user.email})
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {confirmAction && (
+            <ConfirmModal {...confirmAction} onCancel={() => setConfirmAction(null)} />
+          )}
+          {promptAction && (
+            <PromptModal {...promptAction} onCancel={() => setPromptAction(null)} />
+          )}
+        </div>
+      );
+    }
+
+    function TabBtn({ active, onClick, icon, label }) {
+      return (
+        <button onClick={onClick} style={{...S.tabBtn, ...(active ? S.tabBtnActive : {})}}>
+          <div style={{ opacity: active ? 1 : 0.5 }}>{icon}</div>
+          <span style={{ fontSize: 11, marginTop: 2, opacity: active ? 1 : 0.6 }}>{label}</span>
+        </button>
+      );
+    }
+
+    // ============ 記帳輸入分頁 ============
+    function InputTab({ user, shopId, shop, onConfirmAction, recurItems = [], recurNotice, onDismissNotice }) {
+      const { entries } = useEntries(user.uid, shopId);
+      const [photo, setPhoto] = useState(null);         // 新拍的單據（已壓縮）
+      const [photoBusy, setPhotoBusy] = useState(false);
+      const [photoErr, setPhotoErr] = useState("");
+      const [keepReceiptId, setKeepReceiptId] = useState(null); // 編輯時原本的單據
+      const [repeat, setRepeat] = useState(false);
+      const [repeatDay, setRepeatDay] = useState(parseInt(todayStr().slice(8, 10)) > 28 ? 28 : parseInt(todayStr().slice(8, 10)));
+      const [showRecur, setShowRecur] = useState(false);
+      const [viewReceipt, setViewReceipt] = useState(null);
+      const fileRef = React.useRef(null);
+      const monthPhotos = useMemo(() => {
+        const cur = ymOf(todayStr());
+        return entries.filter((e) => e.receiptId && ymOf(e.date) === cur).length;
+      }, [entries]);
+      const activeRecur = recurItems.filter((r) => r.active);
+      const recurTotal = activeRecur.reduce((a, r) => a + (r.amount || 0), 0);
+
+      const pickPhoto = async (ev) => {
+        const f = ev.target.files && ev.target.files[0];
+        ev.target.value = "";
+        if (!f) return;
+        if (!keepReceiptId && monthPhotos >= RECEIPT_MONTHLY_LIMIT) {
+          setPhotoErr(`本月單據照片已達 ${RECEIPT_MONTHLY_LIMIT} 張上限`); return;
+        }
+        setPhotoErr(""); setPhotoBusy(true);
+        try { setPhoto(await compressImage(f)); }
+        catch (e) { setPhotoErr(e.message || "照片處理失敗，請換一張"); }
+        finally { setPhotoBusy(false); }
+      };
+      const [date, setDate] = useState(todayStr());
+      const [type, setType] = useState("expense");
+      const [category, setCategory] = useState("material");
+      const [incomeCat, setIncomeCat] = useState("pos");
+      const [amount, setAmount] = useState("");
+      const [note, setNote] = useState("");
+      const [editingId, setEditingId] = useState(null);
+      const [showSuccess, setShowSuccess] = useState(false);
+      const [editingRate, setEditingRate] = useState(false);
+      const [rateInput, setRateInput] = useState("");
+
+      // 平台抽成率（%）：0 或未設定＝關閉，行為與舊版完全相同
+      const uberRate = shop?.uberRate || 0;
+      const isUberIncome = type === "income" && incomeCat === "uber";
+      const previewFee = Math.round((parseFloat(amount) || 0) * uberRate / 100);
+
+      const saveRate = async () => {
+        const v = parseFloat(rateInput);
+        if (isNaN(v) || v < 0 || v > 100) { setEditingRate(false); return; }
+        await updateUberRate(user.uid, shopId, v);
+        setEditingRate(false);
+      };
+
+      // 依 Uber 營收自動建立／更新／移除對應的抽成支出
+      const syncUberFee = async (incomeId, amt, dt) => {
+        const linked = entries.find((e) => e.autoFrom === incomeId);
+        const fee = Math.round((amt || 0) * uberRate / 100);
+        if (uberRate <= 0 || fee <= 0) {
+          if (linked) await removeEntry(user.uid, shopId, linked.id);
+          return;
+        }
+        const payload = {
+          date: dt, type: "expense", category: "platform", amount: fee,
+          note: `Uber抽成 ${uberRate}%（自動）`, auto: true, autoFrom: incomeId,
+        };
+        if (linked) await updateEntryFn(user.uid, shopId, linked.id, payload);
+        else await addEntry(user.uid, shopId, payload);
+      };
+
+      const todayEntries = useMemo(
+        () => entries.filter((e) => e.date === date),
+        [entries, date]
+      );
+
+      const dayTotal = useMemo(() => {
+        let income = 0, expense = 0;
+        todayEntries.forEach((e) => {
+          if (e.type === "income") income += e.amount;
+          else expense += e.amount;
+        });
+        return { income, expense };
+      }, [todayEntries]);
+
+      // 本月概況（用於頂部即時顯示）
+      const monthSummary = useMemo(() => {
+        const thisMonth = ymOf(todayStr());
+        return calcMonth(entries, thisMonth);
+      }, [entries]);
+
+      const handleSubmit = async () => {
+        const amt = parseFloat(amount);
+        if (!amt || amt <= 0) return;
+
+        const data = {
+          date, type,
+          category: type === "income" ? incomeCat : category,
+          amount: amt,
+          note: note.trim(),
+        };
+
+        try {
+          const editingEntry = editingId ? entries.find((e) => e.id === editingId) : null;
+          const oldReceipt = editingEntry?.receiptId || null;
+          if (photo) {
+            const rref = await addReceipt(user.uid, shopId, photo, ymOf(date));
+            data.receiptId = rref.id;
+          } else if (editingId) {
+            data.receiptId = keepReceiptId || null;
+          }
+          if (editingId && oldReceipt && oldReceipt !== data.receiptId) {
+            await removeReceipt(user.uid, shopId, oldReceipt);
+          }
+          if (editingId) {
+            await updateEntryFn(user.uid, shopId, editingId, data);
+            if (data.type === "income" && data.category === "uber") {
+              await syncUberFee(editingId, amt, date);
+            } else {
+              const linked = entries.find((e) => e.autoFrom === editingId);
+              if (linked) await removeEntry(user.uid, shopId, linked.id);
+            }
+            setEditingId(null);
+          } else {
+            const ref = await addEntry(user.uid, shopId, data);
+            if (data.type === "income" && data.category === "uber" && ref?.id) {
+              await syncUberFee(ref.id, amt, date);
+            }
+            if (repeat && data.type === "expense") {
+              const d = Math.min(28, Math.max(1, parseInt(repeatDay) || 1));
+              // 這個月已經記了這一筆，從下個月開始自動記
+              await addRecurring(user.uid, shopId, {
+                note: data.note, category: data.category, amount: amt, day: d, lastYm: ymOf(todayStr()) > ymOf(date) ? ymOf(todayStr()) : ymOf(date),
+              });
+            }
+          }
+          setAmount("");
+          setNote("");
+          setPhoto(null); setPhotoErr(""); setKeepReceiptId(null); setRepeat(false);
+          setShowSuccess(true);
+          setTimeout(() => setShowSuccess(false), 1200);
+        } catch (err) {
+          alert("儲存失敗：" + err.message);
+        }
+      };
+
+      const startEdit = (entry) => {
+        setEditingId(entry.id);
+        setDate(entry.date);
+        setType(entry.type);
+        if (entry.type === "income") setIncomeCat(entry.category);
+        else setCategory(entry.category);
+        setAmount(String(entry.amount));
+        setNote(entry.note || "");
+        setPhoto(null); setPhotoErr(""); setRepeat(false);
+        setKeepReceiptId(entry.receiptId || null);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      };
+
+      const cancelEdit = () => {
+        setEditingId(null);
+        setAmount("");
+        setNote("");
+        setPhoto(null); setPhotoErr(""); setKeepReceiptId(null);
+      };
+
+      const handleDelete = (entry) => {
+        const cat = entry.type === "income"
+          ? INCOME_CATEGORIES.find((c) => c.id === entry.category)
+          : EXPENSE_CATEGORIES.find((c) => c.id === entry.category);
+        onConfirmAction({
+          title: "刪除這筆紀錄?",
+          message: `${entry.date} · ${cat?.label || entry.category} · ${entry.type === "income" ? "+" : "-"}${fmt(entry.amount)}${entry.note ? `\n備註：${entry.note}` : ""}`,
+          danger: true,
+          onConfirm: async () => {
+            const linked = entries.find((e) => e.autoFrom === entry.id);
+            if (linked) await removeEntry(user.uid, shopId, linked.id);
+            await removeReceipt(user.uid, shopId, entry.receiptId);
+            await removeEntry(user.uid, shopId, entry.id);
+            onConfirmAction(null);
+          },
+        });
+      };
+
+      return (
+        <div style={S.tabContent}>
+          {/* 本月即時概況 */}
+          <div style={S.monthGlance}>
+            <div style={S.glanceHead}>
+              <span style={{fontSize: 11, color: "#7a736b", letterSpacing: 2}}>本月即時概況</span>
+              <span style={{fontSize: 11, color: "#7a736b"}}>
+                {yearROC(ymOf(todayStr()))}年 {monthOf(ymOf(todayStr()))}月
+              </span>
+            </div>
+            <div style={S.glanceGrid}>
+              <div style={S.glanceCell}>
+                <div style={S.glanceLabel}>已賺</div>
+                <div style={{...S.glanceValue, color: "#1f8a5a"}}>{fmt(monthSummary.income.total)}</div>
+              </div>
+              <div style={S.glanceCell}>
+                <div style={S.glanceLabel}>已花</div>
+                <div style={{...S.glanceValue, color: "#c62a1e"}}>{fmt(monthSummary.totalExpense)}</div>
+              </div>
+              <div style={S.glanceCell}>
+                <div style={S.glanceLabel}>淨利</div>
+                <div style={{
+                  ...S.glanceValue,
+                  color: monthSummary.netProfit >= 0 ? "#16603f" : "#8f1d14",
+                }}>
+                  {monthSummary.netProfit >= 0 ? "+" : ""}{fmt(monthSummary.netProfit)}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {recurNotice && (
+            <div style={{display: "flex", gap: 8, alignItems: "flex-start", padding: "10px 12px", background: "#fdeee7", border: "1px solid #f6c9b3", borderRadius: 8, fontSize: 13}}>
+              <span style={{flex: 1}}>
+                已自動記入 <b style={{color: "#ea4b11"}}>{recurNotice.made.length} 筆</b>固定支出，共 {fmt(recurNotice.made.reduce((a, r) => a + r.amount, 0))}
+                <span style={{display: "block", fontSize: 11.5, color: "#7a736b", marginTop: 2}}>
+                  {recurNotice.made.map((r) => `${r.note || "固定支出"}（${r.date.slice(5).replace("-", "/")}）`).join("、")}
+                </span>
+              </span>
+              <button onClick={onDismissNotice} style={{color: "#ea4b11", fontSize: 13, textDecoration: "underline", flexShrink: 0}}>知道了</button>
+            </div>
+          )}
+
+          <button onClick={() => setShowRecur(true)}
+            style={{display: "flex", alignItems: "center", justifyContent: "space-between", padding: "11px 14px", background: "#fff", border: "1px solid #e6e1d9", borderRadius: 8, textAlign: "left"}}>
+            <span>
+              <span style={{display: "block", fontSize: 14, fontWeight: 600}}>固定支出</span>
+              <span style={{display: "block", fontSize: 11.5, color: "#7a736b", marginTop: 1}}>
+                {activeRecur.length > 0 ? `${activeRecur.length} 筆啟用中・每月共 ${fmt(recurTotal)}` : "房租、薪資設定一次，每月自動記帳"}
+              </span>
+            </span>
+            <span style={{color: "#ea4b11", fontSize: 13, fontWeight: 700}}>{recurItems.length > 0 ? "管理 ›" : "設定 ›"}</span>
+          </button>
+
+          {editingId && (
+            <div style={S.editingBanner}>
+              <span>{I.edit}</span> 編輯模式
+              <button onClick={cancelEdit} style={S.editingCancel}>取消</button>
+            </div>
+          )}
+
+          <div style={S.section}>
+            <label style={S.label}>
+              <span style={{verticalAlign: "-3px", display: "inline-block", marginRight: 4}}>{I.calendar}</span>
+              日期
+            </label>
+            <div style={{ display: "flex", alignItems: "stretch", gap: 8 }}>
+              <button onClick={() => setDate(shiftDate(date, -1))} aria-label="前一天"
+                style={{ width: 46, flexShrink: 0, border: "1px solid #e6e1d9", background: "#fff", borderRadius: 8, fontSize: 20, fontWeight: 700, color: "#ea4b11", cursor: "pointer" }}>‹</button>
+              <input type="date" value={date} onChange={(e) => setDate(e.target.value)} style={{ ...S.input, flex: 1, textAlign: "center" }} />
+              <button onClick={() => { if (date < todayStr()) setDate(shiftDate(date, 1)); }} disabled={date >= todayStr()} aria-label="後一天"
+                style={{ width: 46, flexShrink: 0, border: "1px solid #e6e1d9", background: "#fff", borderRadius: 8, fontSize: 20, fontWeight: 700, color: "#ea4b11", cursor: date >= todayStr() ? "default" : "pointer", opacity: date >= todayStr() ? 0.3 : 1 }}>›</button>
+            </div>
+            {date !== todayStr() && (
+              <button onClick={() => setDate(todayStr())}
+                style={{ display: "block", margin: "8px auto 0", background: "none", border: "none", color: "#ea4b11", fontSize: 12.5, fontWeight: 600, cursor: "pointer", textDecoration: "underline", textUnderlineOffset: 2 }}>回到今天</button>
+            )}
+          </div>
+
+          <div style={S.typeToggle}>
+            <button onClick={() => setType("expense")}
+              style={{...S.typeBtn, ...(type === "expense" ? S.typeBtnActiveExp : {})}}>支出</button>
+            <button onClick={() => setType("income")}
+              style={{...S.typeBtn, ...(type === "income" ? S.typeBtnActiveInc : {})}}>收入</button>
+          </div>
+
+          <div style={S.section}>
+            <label style={S.label}>分類</label>
+            {type === "income" ? (
+              <div style={S.catGrid}>
+                {INCOME_CATEGORIES.map((c) => (
+                  <button key={c.id} onClick={() => setIncomeCat(c.id)}
+                    style={{...S.catBtn, ...(incomeCat === c.id ? S.catBtnActiveInc : {})}}>
+                    {c.label}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div style={S.catGrid}>
+                {EXPENSE_CATEGORIES.map((c) => (
+                  <button key={c.id} onClick={() => setCategory(c.id)}
+                    style={{...S.catBtn, ...(category === c.id ? S.catBtnActiveExp : {}), borderLeft: `3px solid ${CAT_COLOR[c.id]}`}}>
+                    <div style={{ fontWeight: 500, fontSize: 13 }}>{c.label}</div>
+                    <div style={S.catHint}>{c.hint}</div>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {isUberIncome && (
+            <div style={{
+              margin: "-6px 0 14px", padding: "10px 12px", background: "#ffffff",
+              border: "1px solid #dcd6cc", borderRadius: 8,
+              display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10,
+            }}>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontSize: 12.5, fontWeight: 600, color: "#3d3833" }}>
+                  {uberRate > 0 ? `平台抽成 ${uberRate}%` : "尚未設定平台抽成"}
+                </div>
+                <div style={{ fontSize: 11, color: "#7a736b", marginTop: 2, lineHeight: 1.4 }}>
+                  {uberRate > 0
+                    ? (previewFee > 0
+                        ? `存檔時會自動幫你記一筆抽成支出 −${fmt(previewFee)}`
+                        : "存檔時會自動幫你記一筆抽成支出")
+                    : "設定之後，每筆 Uber 營收都會自動扣掉抽成"}
+                </div>
+              </div>
+              <button onClick={() => { setRateInput(uberRate ? String(uberRate) : ""); setEditingRate(true); }}
+                style={S.goalBtn}>
+                {uberRate > 0 ? "調整" : "+ 設定"}
+              </button>
+            </div>
+          )}
+
+          <div style={S.section}>
+            <label style={S.label}>金額</label>
+            <div style={S.amountWrap}>
+              <span style={S.currency}>NT$</span>
+              <input type="number" inputMode="decimal" value={amount}
+                onChange={(e) => setAmount(e.target.value)} placeholder="0" style={S.amountInput} />
+            </div>
+          </div>
+
+          <div style={S.section}>
+            <label style={S.label}>項目（選填）</label>
+            {type === "expense" && (() => {
+              const items = EXPENSE_CATEGORIES.find((c) => c.id === category)?.items || [];
+              return items.length > 0 && (
+                <div style={S.itemChips}>
+                  {items.map((it) => (
+                    <button key={it} onClick={() => setNote(it)}
+                      style={{
+                        ...S.chip,
+                        ...(note === it ? S.chipActive : {}),
+                      }}>
+                      {it}
+                    </button>
+                  ))}
+                </div>
+              );
+            })()}
+            <input type="text" value={note} onChange={(e) => setNote(e.target.value)}
+              placeholder="點上面選或自己打" style={S.input} />
+          </div>
+
+          <div style={S.section}>
+            <input ref={fileRef} type="file" accept="image/*" onChange={pickPhoto} style={{display: "none"}} />
+            {!photo && !keepReceiptId && (
+              <button onClick={() => fileRef.current && fileRef.current.click()} disabled={photoBusy}
+                style={{display: "flex", alignItems: "center", gap: 8, padding: "11px 12px", border: "1px dashed #dcd6cc", borderRadius: 8, background: "#fff", fontSize: 14, color: "#2a2724"}}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+                {photoBusy ? "照片處理中…" : "拍照附單據（選填）"}
+              </button>
+            )}
+            {photo && (
+              <div style={{display: "flex", alignItems: "center", gap: 10, padding: 8, border: "1px solid #e6e1d9", borderRadius: 8, background: "#fff"}}>
+                <img src={photo.data} alt="單據預覽" style={{width: 52, height: 52, objectFit: "cover", borderRadius: 6}} />
+                <span style={{fontSize: 12, color: "#7a736b", flex: 1}}>已附單據<br />{photo.origKb >= 1024 ? (photo.origKb / 1024).toFixed(1) + " MB" : photo.origKb + " KB"} → <b style={{color: "#1f8a5a"}}>{photo.kb} KB</b></span>
+                <button onClick={() => setPhoto(null)} style={{fontSize: 12, color: "#7a736b", textDecoration: "underline"}}>移除</button>
+              </div>
+            )}
+            {!photo && keepReceiptId && (
+              <div style={{display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", border: "1px solid #e6e1d9", borderRadius: 8, background: "#fff", fontSize: 13}}>
+                <span style={{flex: 1}}>已附單據</span>
+                <button onClick={() => setViewReceipt({ id: keepReceiptId })} style={{fontSize: 12, color: "#ea4b11", textDecoration: "underline"}}>查看</button>
+                <button onClick={() => fileRef.current && fileRef.current.click()} style={{fontSize: 12, color: "#7a736b", textDecoration: "underline"}}>換一張</button>
+                <button onClick={() => setKeepReceiptId(null)} style={{fontSize: 12, color: "#7a736b", textDecoration: "underline"}}>移除</button>
+              </div>
+            )}
+            {photoErr && <div style={{fontSize: 12, color: "#c62a1e"}}>{photoErr}</div>}
+          </div>
+
+          {type === "expense" && !editingId && (
+            <div style={{padding: "10px 12px", border: "1px dashed #dcd6cc", borderRadius: 8, background: "#fff", fontSize: 14}}>
+              <label style={{display: "flex", alignItems: "center", gap: 8, cursor: "pointer"}}>
+                <input type="checkbox" checked={repeat} onChange={(e) => setRepeat(e.target.checked)}
+                  style={{width: 18, height: 18, accentColor: "#ea4b11"}} />
+                每月固定，之後自動記帳
+              </label>
+              {repeat && (
+                <div style={{display: "flex", alignItems: "center", gap: 6, marginTop: 8, fontSize: 13, color: "#7a736b"}}>
+                  每月
+                  <select value={repeatDay} onChange={(e) => setRepeatDay(e.target.value)}
+                    style={{...S.input, padding: "4px 8px", fontSize: 14}}>
+                    {Array.from({ length: 28 }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}</option>)}
+                  </select>
+                  號自動記入（從下個月開始）
+                </div>
+              )}
+            </div>
+          )}
+
+          <button onClick={handleSubmit} disabled={!amount || photoBusy}
+            style={{
+              ...S.submitBtn,
+              opacity: amount ? 1 : 0.4,
+              background: type === "income" ? "#1f8a5a" : "#c62a1e",
+            }}>
+            {showSuccess ? <><span>{I.check}</span> 已儲存</> : editingId ? "儲存修改" : `新增${type === "income" ? "收入" : "支出"}`}
+          </button>
+
+          <div style={S.dayTotal}>
+            <div style={{ fontSize: 11, color: "#7a736b", marginBottom: 8, letterSpacing: 1 }}>當日小計</div>
+            <div style={{ display: "flex", justifyContent: "space-between" }}>
+              <div>
+                <div style={S.totalLabel}>收入</div>
+                <div style={{...S.totalValue, color: "#1f8a5a"}}>+{fmt(dayTotal.income)}</div>
+              </div>
+              <div>
+                <div style={S.totalLabel}>支出</div>
+                <div style={{...S.totalValue, color: "#c62a1e"}}>-{fmt(dayTotal.expense)}</div>
+              </div>
+              <div>
+                <div style={S.totalLabel}>淨額</div>
+                <div style={{
+                  ...S.totalValue,
+                  color: dayTotal.income - dayTotal.expense >= 0 ? "#1f8a5a" : "#c62a1e",
+                }}>
+                  {dayTotal.income - dayTotal.expense >= 0 ? "+" : ""}{fmt(dayTotal.income - dayTotal.expense)}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {todayEntries.length > 0 && (
+            <div style={S.section}>
+              <label style={S.label}>{dateLabel(date)}的紀錄（{todayEntries.length} 筆）</label>
+              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                {todayEntries.map((e) => {
+                  const cat = e.type === "income"
+                    ? INCOME_CATEGORIES.find((c) => c.id === e.category)
+                    : EXPENSE_CATEGORIES.find((c) => c.id === e.category);
+                  return (
+                    <div key={e.id} style={S.entryRow}>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                          <span style={{
+                            fontSize: 10, padding: "2px 6px", borderRadius: 3,
+                            background: e.type === "income" ? "#e6f3ec" : "#fbe9e7",
+                            color: e.type === "income" ? "#1f8a5a" : "#c62a1e",
+                            fontWeight: 600,
+                          }}>
+                            {e.type === "income" ? "收" : "支"}
+                          </span>
+                          <span style={{ fontSize: 13, fontWeight: 500 }}>{cat?.label || e.category}</span>
+                          {e.auto && (
+                            <span style={{
+                              fontSize: 10, padding: "2px 6px", borderRadius: 3,
+                              background: "#efece6", color: "#7a736b", fontWeight: 600,
+                            }}>自動</span>
+                          )}
+                          {e.recur && (
+                            <span style={{
+                              fontSize: 10, padding: "2px 6px", borderRadius: 3,
+                              background: "#fdeee7", color: "#ea4b11", fontWeight: 600,
+                            }}>固定</span>
+                          )}
+                          {e.receiptId && <ReceiptBtn onClick={() => setViewReceipt({ id: e.receiptId, title: `${e.date}・${cat?.label || ""} ${fmt(e.amount)}` })} />}
+                        </div>
+                        {e.note && <div style={{ fontSize: 12, color: "#7a736b", marginTop: 2 }}>{e.note}</div>}
+                      </div>
+                      <div style={{
+                        fontSize: 14, fontWeight: 600,
+                        color: e.type === "income" ? "#1f8a5a" : "#c62a1e",
+                        marginRight: 6,
+                      }}>
+                        {e.type === "income" ? "+" : "-"}{fmt(e.amount)}
+                      </div>
+                      <button onClick={() => startEdit(e)} style={S.iconBtn}>{I.edit}</button>
+                      <button onClick={() => handleDelete(e)} style={{...S.iconBtn, color: "#c62a1e"}}>{I.trash}</button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {showRecur && (
+            <RecurringSheet user={user} shopId={shopId} items={recurItems} monthPhotos={monthPhotos}
+              onConfirmAction={onConfirmAction}
+              onClose={() => setShowRecur(false)}
+              onAddNew={() => { setShowRecur(false); cancelEdit(); setType("expense"); setCategory("fixed"); setRepeat(true); window.scrollTo({ top: 0, behavior: "smooth" }); }} />
+          )}
+          {viewReceipt && (
+            <ReceiptViewer uid={user.uid} shopId={shopId} receiptId={viewReceipt.id} title={viewReceipt.title}
+              onClose={() => setViewReceipt(null)} />
+          )}
+
+          {/* 平台抽成設定彈窗 */}
+          {editingRate && (
+            <div style={S.modalBack} onClick={() => setEditingRate(false)}>
+              <div style={S.modal} onClick={(e) => e.stopPropagation()}>
+                <div style={S.modalTitle}>設定平台抽成比例</div>
+                <div style={{ fontSize: 12, color: "#7a736b", marginBottom: 12, lineHeight: 1.6 }}>
+                  設定後，每記一筆 Uber 營收，系統會自動幫你在「平台服務成本」記一筆抽成支出，
+                  損益表跟淨利就是扣掉抽成之後的真實數字。
+                  <br />
+                  以前手動記的抽成不會被動到，記得不要重複記。輸入 0 可關閉。
+                </div>
+                <div style={S.amountWrap}>
+                  <input type="number" inputMode="decimal" autoFocus
+                    value={rateInput} onChange={(e) => setRateInput(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && saveRate()}
+                    placeholder="例如 33" style={S.amountInput} />
+                  <span style={{ ...S.currency, paddingRight: 14 }}>%</span>
+                </div>
+                <div style={S.modalActions}>
+                  <button onClick={() => setEditingRate(false)} style={S.btnSecondary}>取消</button>
+                  <button onClick={saveRate} style={S.btnPrimary}>儲存</button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // ============ 損益表分頁 ============
+    function ReportTab({ user, shopId, shopName }) {
+      const { entries } = useEntries(user.uid, shopId);
+      const [selectedMonth, setSelectedMonth] = useState(ymOf(todayStr()));
+      const [detailCat, setDetailCat] = useState(null); // 點開的分類: { id, label, type }
+      const [viewReceipt, setViewReceipt] = useState(null);
+      const report = useMemo(() => calcMonth(entries, selectedMonth), [entries, selectedMonth]);
+
+      // 取得當月某分類的所有紀錄（用於明細彈窗）
+      const detailEntries = useMemo(() => {
+        if (!detailCat) return [];
+        return entries
+          .filter((e) => {
+            if (ymOf(e.date) !== selectedMonth) return false;
+            if (e.type !== detailCat.type) return false;
+            // 營業收入特殊處理：不分 POS/Uber 一起顯示
+            if (detailCat.id === "_income") return true;
+            return e.category === detailCat.id;
+          })
+          .sort((a, b) => a.date.localeCompare(b.date));
+      }, [entries, selectedMonth, detailCat]);
+
+      const changeMonth = (delta) => {
+        const [y, m] = selectedMonth.split("-").map(Number);
+        const d = new Date(y, m - 1 + delta, 1);
+        setSelectedMonth(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
+      };
+
+      const exportCSV = () => {
+        const rows = [
+          ["項目", "細項", "金額", "佔比"],
+          ["營業收入", "POS營收+Uber營收", report.income.total, "100.00%"],
+          ...EXPENSE_CATEGORIES.map((c) => [
+            c.label, c.hint, report.expense[c.id],
+            report.income.total > 0 ? fmtPct(report.expense[c.id] / report.income.total) : "0%"
+          ]),
+          ["淨利", "營業額 - 成本及費用", report.netProfit,
+            report.income.total > 0 ? fmtPct(report.netProfit / report.income.total) : "0%"],
+        ];
+        const csv = "\uFEFF" + rows.map((r) => r.join(",")).join("\n");
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${shopName || "店舖"}_損益表_${selectedMonth}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+      };
+
+      const totalIncome = report.income.total;
+      const profitable = report.netProfit >= 0;
+
+      return (
+        <div style={S.tabContent}>
+          <div style={S.monthNav}>
+            <button onClick={() => changeMonth(-1)} style={S.navBtn}>{I.left}</button>
+            <div style={S.monthTitle}>
+              <div style={{ fontSize: 11, color: "#7a736b", letterSpacing: 2 }}>
+                {yearROC(selectedMonth)} 年 / {selectedMonth.split("-")[0]}
+              </div>
+              <div style={{ fontSize: 22, fontWeight: 700, fontFamily: "var(--font-display)" }}>
+                {monthOf(selectedMonth)} 月損益表
+              </div>
+            </div>
+            <button onClick={() => changeMonth(1)} style={S.navBtn}>{I.right}</button>
+          </div>
+
+          <div style={{
+            ...S.profitCard,
+            background: profitable
+              ? "linear-gradient(135deg, #cfe8db 0%, #a9d6bf 100%)"
+              : "linear-gradient(135deg, #f7d4d0 0%, #eeb3ab 100%)",
+          }}>
+            <div style={{ fontSize: 11, letterSpacing: 3, color: "#3d3833", opacity: 0.7 }}>淨利</div>
+            <div style={{
+              fontSize: 38, fontWeight: 800, fontFamily: "var(--font-display)",
+              color: profitable ? "#16603f" : "#8f1d14",
+              letterSpacing: -1, marginTop: 4,
+            }}>
+              {profitable ? "+" : ""}{fmt(report.netProfit)}
+            </div>
+            <div style={{ fontSize: 13, color: "#3d3833", opacity: 0.7, marginTop: 2 }}>
+              佔營收 {totalIncome > 0 ? fmtPct(report.netProfit / totalIncome) : "—"}
+            </div>
+          </div>
+
+          <div style={{fontSize: 11, color: "#7a736b", textAlign: "center", marginTop: -8, marginBottom: -4}}>
+            點擊任一項目可查看明細
+          </div>
+
+          <div style={S.reportTable}>
+            <div style={S.reportHead}>
+              <div style={{ flex: 2, minWidth: 0 }}>項目</div>
+              <div style={{ flex: 2, minWidth: 0 }}>細項</div>
+              <div style={{ flex: 2, textAlign: "right", paddingRight: 8, minWidth: 0 }}>金額</div>
+              <div style={{ flex: 1.2, textAlign: "right", minWidth: 0 }}>佔比</div>
+            </div>
+
+            <div onClick={() => setDetailCat({ id: "_income", label: "營業收入", type: "income" })}
+              style={{ ...S.reportRow, background: "#faf8f5", cursor: "pointer" }}>
+              <div style={{ flex: 2, fontWeight: 600, minWidth: 0 }}>營業收入 ›</div>
+              <div style={{ flex: 2, fontSize: 12, color: "#7a736b", minWidth: 0 }}>POS+Uber</div>
+              <div style={{ flex: 2, textAlign: "right", fontWeight: 600, paddingRight: 8, minWidth: 0 }}>{fmt(totalIncome)}</div>
+              <div style={{ flex: 1.2, textAlign: "right", fontSize: 12, minWidth: 0 }}>100.00%</div>
+            </div>
+
+            {EXPENSE_CATEGORIES.map((c) => {
+              const amt = report.expense[c.id];
+              const pct = totalIncome > 0 ? amt / totalIncome : 0;
+              return (
+                <div key={c.id} onClick={() => setDetailCat({ id: c.id, label: c.label, type: "expense" })}
+                  style={{ ...S.reportRow, cursor: "pointer" }}>
+                  <div style={{ flex: 2, fontWeight: 500, borderLeft: `3px solid ${CAT_COLOR[c.id]}`, paddingLeft: 8, minWidth: 0 }}>
+                    {c.label} ›
+                  </div>
+                  <div style={{ flex: 2, fontSize: 11, color: "#7a736b", minWidth: 0 }}>{c.hint}</div>
+                  <div style={{ flex: 2, textAlign: "right", paddingRight: 8, minWidth: 0 }}>{fmt(amt)}</div>
+                  <div style={{ flex: 1.2, textAlign: "right", fontSize: 12, color: "#7a736b", minWidth: 0 }}>
+                    {fmtPct(pct)}
+                  </div>
+                </div>
+              );
+            })}
+
+            <div style={{
+              ...S.reportRow,
+              background: profitable ? "#e6f3ec" : "#fbe9e7",
+              fontWeight: 700, borderTop: "2px solid #2a2724", borderBottom: "none",
+            }}>
+              <div style={{ flex: 2, minWidth: 0 }}>淨利</div>
+              <div style={{ flex: 2, fontSize: 11, color: "#3d3833", minWidth: 0 }}>營業額 - 成本費用</div>
+              <div style={{
+                flex: 2, textAlign: "right", paddingRight: 8, minWidth: 0,
+                color: profitable ? "#16603f" : "#8f1d14",
+              }}>
+                {profitable ? "+" : ""}{fmt(report.netProfit)}
+              </div>
+              <div style={{
+                flex: 1.2, textAlign: "right", fontSize: 12, minWidth: 0,
+                color: profitable ? "#16603f" : "#8f1d14",
+              }}>
+                {totalIncome > 0 ? fmtPct(report.netProfit / totalIncome) : "—"}
+              </div>
+            </div>
+          </div>
+
+          <div style={S.subBox}>
+            <div style={S.subBoxTitle}>營業收入細項</div>
+            <div style={S.subRow}>
+              <span>POS營收</span>
+              <span style={{ fontWeight: 600 }}>{fmt(report.income.pos)}</span>
+            </div>
+            <div style={S.subRow}>
+              <span>Uber營收</span>
+              <span style={{ fontWeight: 600 }}>{fmt(report.income.uber)}</span>
+            </div>
+            <div style={{ ...S.subRow, borderTop: "1px solid #dcd6cc", paddingTop: 8, marginTop: 4 }}>
+              <span style={{ fontWeight: 600 }}>合計</span>
+              <span style={{ fontWeight: 700, color: "#1f8a5a" }}>{fmt(totalIncome)}</span>
+            </div>
+          </div>
+
+          <button onClick={exportCSV} style={S.exportBtn}>
+            <span>{I.download}</span> 匯出 CSV
+          </button>
+
+          {/* 明細彈窗 */}
+          {detailCat && (
+            <div style={S.modalBack} onClick={() => setDetailCat(null)}>
+              <div style={{...S.modal, maxWidth: 420, maxHeight: "80vh", display: "flex", flexDirection: "column"}}
+                onClick={(e) => e.stopPropagation()}>
+                <div style={{display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12}}>
+                  <div>
+                    <div style={{fontSize: 11, color: "#7a736b", letterSpacing: 1}}>
+                      {yearROC(selectedMonth)}年 {monthOf(selectedMonth)}月
+                    </div>
+                    <div style={S.modalTitle}>{detailCat.label} 明細</div>
+                  </div>
+                  <button onClick={() => setDetailCat(null)} style={{color: "#7a736b"}}>{I.x}</button>
+                </div>
+
+                {detailEntries.length === 0 ? (
+                  <div style={{...S.emptyHint, marginBottom: 0}}>本月此分類沒有紀錄</div>
+                ) : (
+                  <div style={{overflow: "auto", flex: 1}}>
+                    {/* 依「項目」聚合 */}
+                    {(() => {
+                      const groups = {};
+                      detailEntries.forEach((e) => {
+                        const key = (e.note || "").trim() || "（未填項目）";
+                        if (!groups[key]) groups[key] = { total: 0, items: [] };
+                        groups[key].total += e.amount;
+                        groups[key].items.push(e);
+                      });
+                      const sortedKeys = Object.keys(groups).sort((a, b) => groups[b].total - groups[a].total);
+                      const grandTotal = detailEntries.reduce((s, e) => s + e.amount, 0);
+
+                      return (
+                        <>
+                          {sortedKeys.map((key) => (
+                            <div key={key} style={{
+                              padding: "10px 12px",
+                              background: "#ffffff",
+                              border: "1px solid #e6e1d9",
+                              borderRadius: 6,
+                              marginBottom: 6,
+                            }}>
+                              <div style={{display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4}}>
+                                <span style={{fontSize: 14, fontWeight: 600}}>{key}</span>
+                                <span style={{
+                                  fontSize: 14, fontWeight: 700, fontFamily: "var(--font-display)",
+                                  color: detailCat.type === "income" ? "#1f8a5a" : "#c62a1e",
+                                }}>
+                                  {detailCat.type === "income" ? "+" : "-"}{fmt(groups[key].total)}
+                                </span>
+                              </div>
+                              {groups[key].items.map((e) => (
+                                <div key={e.id} style={{
+                                  display: "flex", justifyContent: "space-between",
+                                  fontSize: 12, color: "#7a736b", paddingLeft: 8, marginTop: 2,
+                                }}>
+                                  <span style={{display: "flex", alignItems: "center", gap: 6}}>
+                                    {e.date}
+                                    {e.recur && <span style={{fontSize: 10, color: "#ea4b11"}}>固定</span>}
+                                    {e.receiptId && <ReceiptBtn onClick={() => setViewReceipt({ id: e.receiptId, title: `${e.date}・${key} ${fmt(e.amount)}` })} />}
+                                  </span>
+                                  <span>{fmt(e.amount)}</span>
+                                </div>
+                              ))}
+                            </div>
+                          ))}
+                          <div style={{
+                            padding: "10px 12px",
+                            background: "#2a2724",
+                            color: "#ffffff",
+                            borderRadius: 6,
+                            display: "flex", justifyContent: "space-between", alignItems: "center",
+                            marginTop: 8,
+                          }}>
+                            <span style={{fontSize: 13}}>合計（{detailEntries.length} 筆）</span>
+                            <span style={{fontSize: 18, fontWeight: 700, fontFamily: "var(--font-display)"}}>
+                              {fmt(grandTotal)}
+                            </span>
+                          </div>
+                        </>
+                      );
+                    })()}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+          {viewReceipt && (
+            <ReceiptViewer uid={user.uid} shopId={shopId} receiptId={viewReceipt.id} title={viewReceipt.title}
+              onClose={() => setViewReceipt(null)} />
+          )}
+        </div>
+      );
+    }
+
+    // ============ 走勢圖分頁 ============
+    function TrendTab({ user, shopId, shop }) {
+      const { entries } = useEntries(user.uid, shopId);
+      const [range, setRange] = useState(12);
+      const [editingGoal, setEditingGoal] = useState(false);
+      const [goalInput, setGoalInput] = useState("");
+
+      const monthlyGoal = shop?.monthlyGoal || 0;
+
+      const saveGoal = async () => {
+        const v = parseFloat(goalInput);
+        if (isNaN(v) || v < 0) {
+          setEditingGoal(false);
+          return;
+        }
+        await updateMonthlyGoal(user.uid, shopId, v);
+        setEditingGoal(false);
+      };
+
+      const data = useMemo(() => {
+        const monthSet = new Set(entries.map((e) => ymOf(e.date)));
+        if (monthSet.size === 0) return [];
+
+        const today = new Date();
+        const months = [];
+
+        if (range === 999) {
+          const sorted = [...monthSet].sort();
+          const earliest = sorted[0];
+          const [ey, em] = earliest.split("-").map(Number);
+          const start = new Date(ey, em - 1, 1);
+          const end = new Date(today.getFullYear(), today.getMonth(), 1);
+          const cur = new Date(start);
+          while (cur <= end) {
+            months.push(`${cur.getFullYear()}-${String(cur.getMonth() + 1).padStart(2, "0")}`);
+            cur.setMonth(cur.getMonth() + 1);
+          }
+        } else {
+          for (let i = range - 1; i >= 0; i--) {
+            const d = new Date(today.getFullYear(), today.getMonth() - i, 1);
+            months.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
+          }
+        }
+
+        return months.map((ym) => {
+          const r = calcMonth(entries, ym);
+          return {
+            ym,
+            label: `${monthOf(ym)}月`,
+            fullLabel: `${yearROC(ym)}/${monthOf(ym)}`,
+            revenue: r.income.total,
+            profit: r.netProfit,
+            expense: r.totalExpense,
+          };
+        });
+      }, [entries, range]);
+
+      const stats = useMemo(() => {
+        const withData = data.filter((d) => d.revenue > 0);
+        if (withData.length === 0) return null;
+        const latest = withData[withData.length - 1];
+        const prev = withData.length >= 2 ? withData[withData.length - 2] : null;
+        const revChange = prev && prev.revenue > 0 ? (latest.revenue - prev.revenue) / prev.revenue : null;
+        const profitChange = prev ? latest.profit - prev.profit : null;
+        const maxRev = withData.reduce((a, b) => (b.revenue > a.revenue ? b : a));
+        const minRev = withData.reduce((a, b) => (b.revenue < a.revenue ? b : a));
+        const avgRev = withData.reduce((s, d) => s + d.revenue, 0) / withData.length;
+        const avgProfit = withData.reduce((s, d) => s + d.profit, 0) / withData.length;
+        return { latest, prev, revChange, profitChange, maxRev, minRev, avgRev, avgProfit, count: withData.length };
+      }, [data]);
+
+      const hasData = stats && stats.count > 0;
+
+      return (
+        <div style={S.tabContent}>
+          <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", marginBottom: 4 }}>
+            <div>
+              <div style={{ fontSize: 11, color: "#7a736b", letterSpacing: 2 }}>MONTHLY TREND</div>
+              <div style={{ fontSize: 22, fontWeight: 700, fontFamily: "var(--font-display)" }}>營收走勢</div>
+            </div>
+            <button onClick={() => { setGoalInput(monthlyGoal ? String(monthlyGoal) : ""); setEditingGoal(true); }}
+              style={S.goalBtn}>
+              {monthlyGoal > 0 ? `目標 ${fmt(monthlyGoal)}` : "+ 設定目標"}
+            </button>
+          </div>
+
+          {/* 目標達成提示 */}
+          {monthlyGoal > 0 && hasData && (() => {
+            const thisMonthData = data.find((d) => d.ym === ymOf(todayStr()));
+            if (!thisMonthData) return null;
+            const pct = (thisMonthData.revenue / monthlyGoal) * 100;
+            const reached = thisMonthData.revenue >= monthlyGoal;
+            return (
+              <div style={{
+                ...S.goalProgress,
+                background: reached
+                  ? "linear-gradient(135deg, #cfe8db 0%, #a9d6bf 100%)"
+                  : "linear-gradient(135deg, #faf8f5 0%, #f3efe9 100%)",
+              }}>
+                <div style={{display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6}}>
+                  <span style={{fontSize: 11, color: "#3d3833", letterSpacing: 1}}>本月目標達成</span>
+                  <span style={{fontSize: 13, fontWeight: 700, fontFamily: "var(--font-display)",
+                    color: reached ? "#16603f" : "#ea4b11"}}>
+                    {pct.toFixed(1)}%
+                  </span>
+                </div>
+                <div style={{height: 6, background: "#e6e1d9", borderRadius: 3, overflow: "hidden"}}>
+                  <div style={{
+                    width: `${Math.min(pct, 100)}%`, height: "100%",
+                    background: reached ? "#1f8a5a" : "#ea4b11",
+                    transition: "width 0.4s",
+                  }} />
+                </div>
+                <div style={{fontSize: 11, color: "#7a736b", marginTop: 4}}>
+                  {reached
+                    ? `🎉 已達標,超出 ${fmt(thisMonthData.revenue - monthlyGoal)}`
+                    : `還差 ${fmt(monthlyGoal - thisMonthData.revenue)}`}
+                </div>
+              </div>
+            );
+          })()}
+
+          <div style={S.rangeRow}>
+            {[
+              { v: 6, l: "近6月" },
+              { v: 12, l: "近12月" },
+              { v: 999, l: "全部" },
+            ].map((r) => (
+              <button key={r.v} onClick={() => setRange(r.v)}
+                style={{...S.rangeBtn, ...(range === r.v ? S.rangeBtnActive : {})}}>
+                {r.l}
+              </button>
+            ))}
+          </div>
+
+          {hasData ? (
+            <div style={S.statsGrid}>
+              <div style={S.statCard}>
+                <div style={S.statLabel}>本月營收</div>
+                <div style={{...S.statValue, color: "#16603f"}}>{fmt(stats.latest.revenue)}</div>
+                {stats.revChange !== null && (
+                  <div style={{...S.statChange, color: stats.revChange >= 0 ? "#1f8a5a" : "#c62a1e"}}>
+                    {stats.revChange >= 0 ? "▲" : "▼"} {fmtPct(Math.abs(stats.revChange))}
+                    <span style={{ fontSize: 10, color: "#7a736b", marginLeft: 4 }}>vs 上月</span>
+                  </div>
+                )}
+              </div>
+              <div style={S.statCard}>
+                <div style={S.statLabel}>本月淨利</div>
+                <div style={{...S.statValue, color: stats.latest.profit >= 0 ? "#16603f" : "#8f1d14"}}>
+                  {stats.latest.profit >= 0 ? "+" : ""}{fmt(stats.latest.profit)}
+                </div>
+                {stats.profitChange !== null && (
+                  <div style={{...S.statChange, color: stats.profitChange >= 0 ? "#1f8a5a" : "#c62a1e"}}>
+                    {stats.profitChange >= 0 ? "▲" : "▼"} {fmt(Math.abs(stats.profitChange))}
+                    <span style={{ fontSize: 10, color: "#7a736b", marginLeft: 4 }}>vs 上月</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div style={S.emptyHint}>
+              還沒有資料，到「記帳」分頁輸入收支後即可看到走勢
+            </div>
+          )}
+
+          {data.length > 0 && (
+            <div style={S.chartCard}>
+              <div style={{ fontSize: 11, color: "#7a736b", letterSpacing: 2, marginBottom: 8 }}>
+                營收 × 淨利 走勢
+              </div>
+              <ResponsiveContainer width="100%" height={260}>
+                <LineChart data={data} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="2 4" stroke="#e6e1d9" vertical={false} />
+                  <XAxis dataKey="label" tick={{ fontSize: 11, fill: "#7a736b" }}
+                    axisLine={{ stroke: "#dcd6cc" }} tickLine={false} />
+                  <YAxis tick={{ fontSize: 10, fill: "#7a736b" }} axisLine={false} tickLine={false}
+                    tickFormatter={(v) => v >= 10000 ? `${(v / 10000).toFixed(0)}萬` : v} />
+                  <Tooltip
+                    contentStyle={{ background: "#faf8f5", border: "1px solid #dcd6cc", borderRadius: 6, fontSize: 12 }}
+                    labelFormatter={(label, payload) => {
+                      if (payload && payload[0]) return payload[0].payload.fullLabel;
+                      return label;
+                    }}
+                    formatter={(value, name) => [fmt(value), name]} />
+                  <Legend wrapperStyle={{ fontSize: 12, paddingTop: 8 }} iconType="line" />
+                  <ReferenceLine y={0} stroke="#8a837b" strokeDasharray="3 3" />
+                  {monthlyGoal > 0 && (
+                    <ReferenceLine y={monthlyGoal} stroke="#ea4b11" strokeDasharray="6 4" strokeWidth={1.5}
+                      label={{ value: `目標 ${fmt(monthlyGoal)}`, position: "insideTopRight", fill: "#2a2724", fontSize: 10 }} />
+                  )}
+                  <Line type="monotone" dataKey="revenue" name="營收" stroke="#2a2724"
+                    strokeWidth={2.5} dot={{ fill: "#2a2724", r: 3 }} activeDot={{ r: 5 }} />
+                  <Line type="monotone" dataKey="profit" name="淨利" stroke="#1f8a5a"
+                    strokeWidth={2.5} dot={{ fill: "#1f8a5a", r: 3 }} activeDot={{ r: 5 }} />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+
+          {hasData && stats.count >= 2 && (
+            <div style={S.subBox}>
+              <div style={S.subBoxTitle}>區間統計</div>
+              <div style={S.subRow}>
+                <span style={{ color: "#7a736b" }}>平均月營收</span>
+                <span style={{ fontWeight: 600 }}>{fmt(stats.avgRev)}</span>
+              </div>
+              <div style={S.subRow}>
+                <span style={{ color: "#7a736b" }}>平均月淨利</span>
+                <span style={{ fontWeight: 600, color: stats.avgProfit >= 0 ? "#1f8a5a" : "#c62a1e" }}>
+                  {stats.avgProfit >= 0 ? "+" : ""}{fmt(stats.avgProfit)}
+                </span>
+              </div>
+              <div style={S.subRow}>
+                <span style={{ color: "#7a736b" }}>最高營收月</span>
+                <span style={{ fontWeight: 600 }}>{stats.maxRev.fullLabel} · {fmt(stats.maxRev.revenue)}</span>
+              </div>
+              <div style={S.subRow}>
+                <span style={{ color: "#7a736b" }}>最低營收月</span>
+                <span style={{ fontWeight: 600 }}>{stats.minRev.fullLabel} · {fmt(stats.minRev.revenue)}</span>
+              </div>
+            </div>
+          )}
+
+          {/* 目標營收編輯彈窗 */}
+          {editingGoal && (
+            <div style={S.modalBack} onClick={() => setEditingGoal(false)}>
+              <div style={S.modal} onClick={(e) => e.stopPropagation()}>
+                <div style={S.modalTitle}>設定每月目標營收</div>
+                <div style={{fontSize: 12, color: "#7a736b", marginBottom: 12, lineHeight: 1.5}}>
+                  設定後,走勢圖會畫一條虛線,本月達成率也會即時顯示。
+                  輸入 0 可取消目標。
+                </div>
+                <div style={S.amountWrap}>
+                  <span style={S.currency}>NT$</span>
+                  <input type="number" inputMode="decimal" autoFocus
+                    value={goalInput} onChange={(e) => setGoalInput(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && saveGoal()}
+                    placeholder="例如 600000" style={S.amountInput} />
+                </div>
+                <div style={S.modalActions}>
+                  <button onClick={() => setEditingGoal(false)} style={S.btnSecondary}>取消</button>
+                  <button onClick={saveGoal} style={S.btnPrimary}>儲存</button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // ============ 歷史比較分頁 ============
+    function HistoryTab({ user, shopId }) {
+      const { entries } = useEntries(user.uid, shopId);
+      const [receiptMonth, setReceiptMonth] = useState(null);
+      const [viewReceipt, setViewReceipt] = useState(null);
+      const receiptsOf = (ym) => entries.filter((e) => e.receiptId && ymOf(e.date) === ym);
+
+      const monthlyData = useMemo(() => {
+        const set = new Set(entries.map((e) => ymOf(e.date)));
+        const months = [...set].sort().reverse();
+        return months.map((ym) => calcMonth(entries, ym));
+      }, [entries]);
+
+      if (monthlyData.length === 0) {
+        return (
+          <div style={S.tabContent}>
+            <div style={S.emptyHint}>還沒有任何記錄</div>
+          </div>
+        );
+      }
+
+      return (
+        <div style={S.tabContent}>
+          <div style={{ marginBottom: 4 }}>
+            <div style={{ fontSize: 11, color: "#7a736b", letterSpacing: 2 }}>HISTORY</div>
+            <div style={{ fontSize: 22, fontWeight: 700, fontFamily: "var(--font-display)" }}>歷史月份</div>
+            <div style={{ fontSize: 12, color: "#7a736b", marginTop: 4 }}>
+              共 {monthlyData.length} 個月的紀錄
+            </div>
+          </div>
+
+          <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 8 }}>
+            {monthlyData.map((m, idx) => {
+              const prev = monthlyData[idx + 1];
+              const revChange = prev && prev.income.total > 0
+                ? (m.income.total - prev.income.total) / prev.income.total
+                : null;
+
+              return (
+                <div key={m.ym} style={S.historyCard}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+                    <div>
+                      <div style={{ fontSize: 11, color: "#7a736b", letterSpacing: 1 }}>
+                        {yearROC(m.ym)} 年
+                      </div>
+                      <div style={{ fontSize: 20, fontWeight: 700, fontFamily: "var(--font-display)" }}>
+                        {monthOf(m.ym)} 月
+                      </div>
+                    </div>
+                    <div style={{ textAlign: "right" }}>
+                      <div style={{ fontSize: 10, color: "#7a736b", letterSpacing: 1 }}>淨利</div>
+                      <div style={{
+                        fontSize: 20, fontWeight: 700, fontFamily: "var(--font-display)",
+                        color: m.netProfit >= 0 ? "#16603f" : "#8f1d14",
+                      }}>
+                        {m.netProfit >= 0 ? "+" : ""}{fmt(m.netProfit)}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div style={S.historyStats}>
+                    <div>
+                      <div style={S.histLabel}>營收</div>
+                      <div style={S.histValue}>{fmt(m.income.total)}</div>
+                      {revChange !== null && (
+                        <div style={{
+                          fontSize: 10,
+                          color: revChange >= 0 ? "#1f8a5a" : "#c62a1e",
+                          marginTop: 2,
+                        }}>
+                          {revChange >= 0 ? "▲" : "▼"} {fmtPct(Math.abs(revChange))}
+                        </div>
+                      )}
+                    </div>
+                    <div>
+                      <div style={S.histLabel}>支出</div>
+                      <div style={S.histValue}>{fmt(m.totalExpense)}</div>
+                    </div>
+                    <div>
+                      <div style={S.histLabel}>毛利率</div>
+                      <div style={S.histValue}>
+                        {m.income.total > 0 ? fmtPct(m.netProfit / m.income.total) : "—"}
+                      </div>
+                    </div>
+                  </div>
+                  {receiptsOf(m.ym).length > 0 && (
+                    <button onClick={() => setReceiptMonth(m.ym)}
+                      style={{marginTop: 10, width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 10px", background: "#fdeee7", borderRadius: 6, fontSize: 13, color: "#2a2724"}}>
+                      <span>只看有單據的明細（{receiptsOf(m.ym).length} 筆）</span>
+                      <span style={{color: "#ea4b11", fontWeight: 700}}>查看 ›</span>
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          {receiptMonth && (
+            <div style={S.modalBack} onClick={() => setReceiptMonth(null)}>
+              <div style={{...S.modal, maxWidth: 420, maxHeight: "80vh", display: "flex", flexDirection: "column"}} onClick={(e) => e.stopPropagation()}>
+                <div style={{display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10}}>
+                  <div>
+                    <div style={{fontSize: 11, color: "#7a736b", letterSpacing: 1}}>{yearROC(receiptMonth)}年 {monthOf(receiptMonth)}月</div>
+                    <div style={{...S.modalTitle, marginBottom: 0}}>有單據的明細</div>
+                  </div>
+                  <button onClick={() => setReceiptMonth(null)} style={{color: "#7a736b"}}>{I.x}</button>
+                </div>
+                <div style={{overflow: "auto", flex: 1, display: "flex", flexDirection: "column", gap: 6}}>
+                  {receiptsOf(receiptMonth).map((e) => {
+                    const cat = e.type === "income"
+                      ? INCOME_CATEGORIES.find((c) => c.id === e.category)
+                      : EXPENSE_CATEGORIES.find((c) => c.id === e.category);
+                    return (
+                      <div key={e.id} style={{...S.entryRow, gap: 8}}>
+                        <div style={{flex: 1, minWidth: 0}}>
+                          <div style={{fontSize: 13, fontWeight: 600}}>{cat?.label || e.category}{e.note ? `・${e.note}` : ""}</div>
+                          <div style={{fontSize: 11.5, color: "#7a736b"}}>{dateLabel(e.date)}</div>
+                        </div>
+                        <div style={{fontSize: 14, fontWeight: 600, color: e.type === "income" ? "#1f8a5a" : "#c62a1e"}}>
+                          {e.type === "income" ? "+" : "-"}{fmt(e.amount)}
+                        </div>
+                        <ReceiptBtn onClick={() => setViewReceipt({ id: e.receiptId, title: `${e.date}・${cat?.label || ""} ${fmt(e.amount)}` })} />
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+          {viewReceipt && (
+            <ReceiptViewer uid={user.uid} shopId={shopId} receiptId={viewReceipt.id} title={viewReceipt.title}
+              onClose={() => setViewReceipt(null)} />
+          )}
+        </div>
+      );
+    }
+
+    // ============ 渲染 ============
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>
